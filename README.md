@@ -1,0 +1,77 @@
+# English Practice Hub
+
+Build English lessons from material you choose. Write an answer, get feedback, and try again. Each attempt stays in your history alongside its corrections, so you can see how your English changes over time.
+
+English Practice Hub runs in your browser and starts with an empty journal. You can use it without an account, an API key, or a build step.
+
+## Quick start
+
+Download or clone this repository. If you have Python 3 installed, run this command from the project directory.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
+
+Open [English Practice Hub on your computer](http://127.0.0.1:8000/). Use the same browser profile and address each time to return to your journal. If you prefer another static web server, serve the `docs` directory.
+
+The interface starts in **English (US)**. Use the language menu to switch to Simplified Chinese, Japanese, Spanish, or French. Your lessons, answers, and feedback stay in the language you wrote them in.
+
+## Build a lesson
+
+Select **New lesson**, give it a title, and choose **Add exercise**. You can combine several kinds of practice in one lesson.
+
+| Exercise | What you can do |
+| --- | --- |
+| Vocabulary | Collect words and phrases, record pronunciation and meaning, and write your own sentences. |
+| Listening | Play a passage at different speeds, answer several questions, and open the transcript when you need it. |
+| Conversation | Write a situation and a sequence of prompts. Answer one turn at a time. |
+| Grammar, practice, and extra practice | Write a prompt and add an optional model answer or explanation. |
+
+Drafts save as you type. Choose **Save only** to keep an attempt in your history or **Queue for feedback** to add it to your local review queue. After submission, open **Model answer** to compare your work with any examples you added.
+
+## Review your progress
+
+- Open a lesson or **History** to revisit earlier answers and feedback. Search by keyword, or filter the history by lesson, exercise type, status, and date.
+- Use **Flashcards** to study vocabulary and revisit exercises you have tried. **Review soon** schedules another review in 10 minutes. **Learning** increases the interval in stages. **Mastered** schedules a review in 30 days.
+- Mark a lesson complete when you are ready. The calendar highlights days when you saved an attempt.
+
+## Work with a reviewer
+
+You can add feedback directly to any attempt. To exchange a batch with a teacher or study partner, use the **Feedback** tab. The queue stays in your browser until you choose to export and share a file. The app does not send messages or grade answers automatically.
+
+1. To queue earlier work, filter by **Saved**, narrow the results, and select **Queue all shown**.
+2. Filter by **Pending** and select **Export pending**. Share the JSON file only with someone you trust. It contains the selected prompts and your answers.
+3. Ask the reviewer to fill in `comment` for each returned entry. They can also fill in `correction`, `natural`, `reason`, and `tag`. Keep unused fields as empty strings and leave the IDs and original answers unchanged.
+4. Select **Import feedback** and open the returned file. To return a partial batch, remove unfinished rows first. A mismatched, withdrawn, or previously reviewed entry prevents the entire batch from being applied.
+
+## Storage and privacy
+
+Your journal lives in your browser's local storage. Clearing site data or switching devices can make your journal unavailable. Storage is limited and unencrypted. Use a trusted host, especially if other apps share the same origin.
+
+Open **Data & privacy** to choose what to keep or share.
+
+| Download | Contents | Intended use |
+| --- | --- | --- |
+| Lesson pack | Lesson materials and model answers | Share exercises. Importing a pack appends lessons. |
+| Full backup | Lessons, drafts, attempts, feedback, review schedule, and theme | Move your journal or restore it after data loss. Restoring replaces your current journal after confirmation. |
+| Activity summary | Aggregate counts only | Share progress without disclosing answers. |
+
+Keep backups and feedback files outside the repository. The language preference is stored separately. All interface assets are bundled with the app. The optional **Listen** feature uses browser speech synthesis, which may rely on an online voice service.
+
+## Hosting and development
+
+The `docs` directory contains the complete static app. You can serve it from a subdirectory or select `/docs` as the publishing folder for GitHub Pages. Publishing these files creates a blank workspace for each new visitor. The test workflow does not deploy the site.
+
+Run the tests with Node.js 22 or later. No additional packages are required.
+
+```sh
+node --test
+```
+
+| File | Responsibility |
+| --- | --- |
+| [core.js](docs/core.js) | Data validation, attempts, review intervals, and feedback exchange |
+| [app.js](docs/app.js) | Interface, events, local storage, and downloads |
+| [languages.js](docs/languages.js) | Language options and translations |
+| [styles.css](docs/styles.css) | Responsive layouts and light and dark themes |
+| [platform.test.js](tests/platform.test.js) | In-memory tests for study workflows, data integrity, and localization |
