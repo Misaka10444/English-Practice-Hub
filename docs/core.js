@@ -37,6 +37,11 @@ const Hub = (() => {
   }
   function validate(state) {
     check(state?.format==='practice-hub/v1' && Array.isArray(state.custom) && typeof state.dark==='boolean','invalid');
+    if(state.profile!==undefined){
+      const keys=['level','goal','language','guide'];
+      check(state.profile && Object.keys(state.profile).length===keys.length &&
+        keys.every(k=>typeof state.profile[k]==='string' && state.profile[k].length<=4000));
+    }
     const list = state.custom;
     const tasks = new Map(exercises(list).map(x=>[x.id,x]));
     const day = n=>Number.isInteger(n) && n>0 && n<=list.length;

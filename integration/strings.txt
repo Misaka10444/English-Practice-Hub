@@ -1,0 +1,14 @@
+profile|Learning profile|学习偏好|学習プロフィール|Perfil de aprendizaje|Profil d’apprentissage
+guide|Teaching preferences|教学偏好|教え方の希望|Preferencias de enseñanza|Préférences pédagogiques
+replyLanguage|Feedback language|点评语言|添削の言語|Idioma de los comentarios|Langue des commentaires
+scope|ChatGPT can read these preferences, lesson prompts, progress, recent focus tags, and queued answers. Use Save only to keep an answer out of the queue.|ChatGPT 可读取这里的偏好、题目、进度、近期薄弱点和待批原答。仅保存的原答不进入队列。|ChatGPT は設定、問題、進捗、最近の復習タグ、添削待ちの回答を読めます。「保存のみ」の回答は対象外です。|ChatGPT puede leer estas preferencias, ejercicios, progreso, etiquetas recientes y respuestas en cola. Usa Solo guardar para excluir una respuesta.|ChatGPT peut lire ces préférences, les questions, la progression, les points récents et les réponses en attente. Choisissez Enregistrer seulement pour garder une réponse hors de la file.
+local|Private Site|私人站点|非公開サイト|Sitio privado|Site privé
+draft|Draft|草稿|下書き|Borrador|Brouillon
+saving|Saving to your Site…|正在保存至站点…|保存中…|Guardando…|Enregistrement…
+synced|Synced with your Site|已与站点同步|同期済み|Sincronizado|Synchronisé
+refresh|Refresh|刷新|更新|Actualizar|Actualiser
+reload|Reload|重新加载|再読み込み|Recargar|Recharger
+loadError|Cannot load the journal. Check sign-in and connection.|加载失败，请检查登录和网络。|読み込めません。ログインと接続を確認してください。|Revisa la sesión y la conexión.|Vérifiez votre connexion et votre session.
+syncError|Changes not synced. Back up before reloading.|更改尚未同步，请先备份再重新加载。|未同期です。保存してから再読み込みしてください。|Sin sincronizar. Haz una copia antes de recargar.|Modifications non synchronisées. Sauvegardez avant de recharger.
+queueInfo|Once synced, queued answers are available to ChatGPT when you invoke the plugin. No message is sent automatically.|同步后，调用插件时 ChatGPT 可以读取待批原答。不会自动发消息。|同期後、プラグインを呼ぶと添削待ちの回答が共有されます。自動送信はありません。|Tras sincronizar, ChatGPT puede leer la cola al invocar el complemento. No se envían mensajes automáticos.|Après synchronisation, ChatGPT peut lire la file via le plugin. Aucun message automatique.
+privacy|Your journal and drafts are stored in the Site database. Backups include private text. Keep them safe.|档案与草稿存入站点数据库。备份含私人内容，请妥善保管。|記録と下書きはサイトのデータベースに保存されます。バックアップを安全に保管してください。|Los datos y borradores se guardan en el sitio. Protege las copias privadas.|Le journal et les brouillons sont dans la base du site. Protégez vos sauvegardes.

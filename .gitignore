@@ -9,3 +9,8 @@ node_modules/
 Thumbs.db
 .vscode/
 .idea/
+.openai/
+dist/
+.dev.vars*
+.wrangler/
+.test-build/

@@ -2,9 +2,26 @@
 
 Build English lessons from material you choose. Write an answer, get feedback, and try again. Each attempt stays in your history alongside its corrections, so you can see how your English changes over time.
 
-English Practice Hub runs in your browser and starts with an empty journal. You can use it without an account, an API key, or a build step.
+Both editions start with an empty journal. The interface defaults to English (US) and supports four additional languages.
 
-## Quick start
+## Choose an edition
+
+| | Standalone | ChatGPT integration (development preview) |
+| --- | --- | --- |
+| Where it runs | Static website or local server | Your own private ChatGPT Site |
+| Storage | Current browser profile | Site database scoped to the signed-in learner |
+| Teaching | Self-study or file exchange with a reviewer | Ask ChatGPT to prepare lessons and review queued answers through the Site plugin |
+| Setup | No account or build step | Eligible ChatGPT account, private Site, and plugin connection |
+
+**This branch adds a private Site template.** The integration has passed local tests with simulated identities. Live deployment and plugin installation have not yet been verified. Running the static files alone does not connect ChatGPT.
+
+### ChatGPT edition
+
+Follow the [private setup guide and installation prompt](integration/SETUP.md), then use the [teaching guide](integration/TEACHING.md) to tailor the workflow. Set your own goals, practice on the Site, and ask ChatGPT to review selected attempts. The plugin exposes queued answers and keeps saved-only responses and drafts out of its results.
+
+The Site and the plugin use the same journal. After a change in ChatGPT, return to the Site and select **Refresh**. Wait for **Synced with your Site** before requesting a review. Invoking the plugin starts the teaching workflow. There is no automatic background grading.
+
+### Standalone quick start
 
 Download or clone this repository. If you have Python 3 installed, run this command from the project directory.
 
@@ -46,7 +63,9 @@ You can add feedback directly to any attempt. To exchange a batch with a teacher
 
 ## Storage and privacy
 
-Your journal lives in your browser's local storage. Clearing site data or switching devices can make your journal unavailable. Storage is limited and unencrypted. Use a trusted host, especially if other apps share the same origin.
+The standalone journal lives in your browser's local storage. Clearing site data or switching devices can make your journal unavailable. Storage is limited and unencrypted. Use a trusted host, especially if other apps share the same origin.
+
+The integrated edition stores your journal, including drafts and optional learning preferences, in the private Site database. Review the [data and access boundaries](integration/SETUP.md#data-and-access-boundaries) before connecting.
 
 Open **Data & privacy** to choose what to keep or share.
 
@@ -60,9 +79,9 @@ Keep backups and feedback files outside the repository. The language preference 
 
 ## Hosting and development
 
-The `docs` directory contains the complete static app. You can serve it from a subdirectory or select `/docs` as the publishing folder for GitHub Pages. Publishing these files creates a blank workspace for each new visitor. The test workflow does not deploy the site.
+The `docs` directory contains the standalone app. You can serve it from a subdirectory or select `/docs` as the publishing folder for GitHub Pages. The integration requires the Worker build. The test workflow does not deploy either edition.
 
-Run the tests with Node.js 22 or later. No additional packages are required.
+Run the tests with Node.js 22.13 or later. No additional packages are required.
 
 ```sh
 node --test
@@ -75,3 +94,7 @@ node --test
 | [languages.js](docs/languages.js) | Language options and translations |
 | [styles.css](docs/styles.css) | Responsive layouts and light and dark themes |
 | [platform.test.js](tests/platform.test.js) | In-memory tests for study workflows, data integrity, and localization |
+| [site.test.mjs](tests/site.test.mjs) | Worker, SQLite, identity isolation, feedback, and revision conflict tests |
+| [worker.js](integration/worker.js) | Authenticated journal API and MCP endpoint |
+| [tools.js](integration/tools.js) | Tool schemas and teacher permissions |
+| [sync.js](integration/sync.js) | Private Site synchronization and learning preferences |

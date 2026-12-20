@@ -2,13 +2,14 @@
 const $ = id=>document.getElementById(id);
 const main = $('main'), modal = $('modal');
 const key = 'english-practice-community:v1:' + location.pathname.replace(/index\.html$/,'');
+const site=window.hubSite;
 let state=Hub.empty(), lang='en-US', saved=null, blocked=false;
 try {
   lang=localStorage.getItem(key+':lang') || lang;
   if (!Object.hasOwn(languages,lang)) lang='en-US';
-  saved=localStorage.getItem(key);
+  if(!site)saved=localStorage.getItem(key);
   if (saved!==null) state=Hub.validate(JSON.parse(saved));
-} catch { blocked=true; }
+} catch { blocked=!site; }
 const t = k=>labels[k]?.[Object.keys(languages).indexOf(lang)] || k;
 const h = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = ts=>new Date(ts).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short'});
@@ -65,12 +66,17 @@ function notify(message) {
 function error(e) {
   notify(t(Object.hasOwn(labels,e.message)?e.message:'invalid'));
 }
-function commit(change) {
+function commit(change,draft=false) {
   if (blocked) throw Error('storage');
   const next=structuredClone(state);
   change(next);
   Hub.validate(next);
   const raw=JSON.stringify(next);
+  if(site) {
+    site.enqueue(raw,draft);
+    state=next;
+    return;
+  }
   try {
     if (localStorage.getItem(key)!==saved) throw Error('conflict');
     localStorage.setItem(key,raw);
@@ -100,6 +106,7 @@ function render() {
     <label class="locale">${icon('globe')}<select aria-label="${t('language')}" id="lang">${options(Object.entries(languages),lang)}</select></label>
     ${small('theme','theme',t('theme'))}`;
   if (blocked) {main.innerHTML=`<p role="alert">${t('storage')}</p>`;return;}
+  if(site)site.paint();
   if(page==='home') home();
   else if(page==='lesson') lessonView();
   else if(page==='task') taskView();
@@ -257,7 +264,7 @@ function results() {
   $('results').innerHTML=`<div class="panel">${html||empty()}</div>`;
 }
 function dataView() {
-  main.innerHTML=`<h1>${t('data')}</h1>`+[
+  main.innerHTML=`<h1>${t('data')}</h1>`+(site?site.panel():'')+[
     ['backup','privacy','restore'],['pack','packHelp','importPack'],['stats','statsHelp']
   ].map(([a,b,c])=>`<section class="panel"><h2>${t(a)}</h2><p>${t(b)}</p>
   <div class="actions">${btn(a,t(a),'primary')}${c?btn(c,t(c)):''}</div></section>`).join('');
@@ -347,7 +354,10 @@ function loadFile(action) {
       if(action==='restore') {
         Hub.validate(data);
         if(!confirm(t('replace')))return;
-        commit(s=>{for(const k of Object.keys(Hub.empty()))s[k]=data[k];});
+        commit(s=>{
+          for(const k of Object.keys(Hub.empty()))s[k]=data[k];
+          if(site)s.profile=data.profile||{level:'',goal:'',language:'',guide:''};
+        });
       } else if(action==='importPack') {
         if(data.format!=='practice-lessons/v1'||!data.lessons?.length)throw Error('invalid');
         const lessons=pack(data.lessons);
@@ -372,6 +382,8 @@ function play() {
 }
 function dispatch(action,v,b) {
   switch(action) {
+    case 'reload':location.reload();break;
+    case 'sync':site?.refresh();break;
     case 'menu':document.body.classList.toggle('expanded');break;
     case 'go':
       go(v);
@@ -451,7 +463,7 @@ document.addEventListener('input',e=>{
   if(el.name==='answer') {
     try {
       const d=new FormData($('answers')).getAll('answer');
-      commit(s=>s.drafts[current]=d);
+      commit(s=>s.drafts[current]=d,true);
       $('draft').textContent=t('draft');
     } catch(err){$('draft').textContent=t(err.message);error(err);}
   }
@@ -459,7 +471,11 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{
   e.preventDefault();
   try {
-    if(e.target.id==='editor') saveEdit(e.target);
+    if(site&&e.target.id==='profile'){
+      const profile=Object.fromEntries(new FormData(e.target));
+      commit(s=>s.profile=profile);
+      document.activeElement?.blur();
+    } else if(e.target.id==='editor') saveEdit(e.target);
     else if(e.target.id==='answers') {
       const answers=new FormData(e.target).getAll('answer');
       const pending=e.submitter?.name==='pending';
@@ -468,4 +484,4 @@ document.addEventListener('submit',e=>{
     }
   } catch(err){error(err);}
 });
-render();
+if(site)site.start();else render();
