@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 250" fill="none">
+ <defs>
+  <linearGradient id="cover" x2="0.3" y2="1"><stop stop-color="#9c90f2"/><stop offset="1" stop-color="#5643bd"/></linearGradient>
+  <linearGradient id="paper"><stop stop-color="#fff"/><stop offset=".87" stop-color="#fdfaff"/><stop offset="1" stop-color="#d1c9ff"/></linearGradient>
+  <path id="star" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12"/>
+ </defs>
+ <circle cx="229" cy="132" r="107" fill="#dad5ff"/>
+ <ellipse cx="225" cy="212" rx="154" ry="14" fill="#392099" opacity=".1"/>
+ <path d="M42 148C-6 25 231 109 179 119S159 14 356 53" stroke="#9483de" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="4 7"/>
+ <g transform="translate(325 36) rotate(-14)"><path fill="#836fe3" d="M0 4L75 0 23 27Z"/><path fill="#4939a8" d="M23 15L75 0 28 36Z"/><path fill="#a499fa" d="M23 15L75 0 53 37Z"/></g>
+ <g transform="translate(87 38) rotate(-13 44 34)">
+  <rect y="5" width="84" height="66" rx="15" fill="#a499f2"/><rect width="84" height="66" rx="15" fill="#fff"/>
+  <text x="42" y="47" text-anchor="middle" font-family="Georgia,serif" font-size="42" font-weight="bold" fill="#6856ce">Aa</text>
+ </g>
+ <g transform="translate(234 48) rotate(9)">
+  <path d="M0 19A19 19 0 0 1 19 0H59A19 19 0 0 1 78 19V35A19 19 0 0 1 59 54H36L18 69V54Q0 52 0 35Z" fill="#f8ba70"/>
+  <path d="M18 26h1m12-8v16m9-24v32m9-26v20m10-12v4" stroke="white" stroke-width="5" stroke-linecap="round"/>
+ </g>
+ <path d="M57 185L103 120L220 146L337 120L383 185Q385 193 373 194L250 213Q220 227 190 213L67 194Q55 192 57 185" fill="url(#cover)"/>
+ <path d="M74 181L110 114Q173 98 220 136Q267 98 330 114L366 181Q296 177 220 207Q144 177 74 181" fill="#beb6ee"/>
+ <path d="M79 174L111 110Q173 94 220 134Q267 94 329 110L361 174Q296 170 220 205Q144 170 79 174" fill="#edeaff"/>
+ <g id="leaf"><path d="M86 166L118 101Q179 93 220 134V203Q176 163 86 166" fill="url(#paper)"/>
+ <path d="M128 116Q171 114 201 137M122 129Q167 127 200 149M115 142Q163 140 199 161" stroke="#dad4f6" stroke-width="4" stroke-linecap="round"/></g>
+ <use href="#leaf" transform="translate(440) scale(-1 1)"/>
+ <path d="M298 142L321 139L345 195L330 190L320 201Z" fill="#f9a85c"/>
+ <use href="#star" x="68" y="125" fill="#f6aa52"/><use href="#star" x="367" y="115" fill="#7863d4"/><use href="#star" x="203" y="27" fill="#fff"/>
+ <circle cx="51" cy="65" r="4" fill="#a698ed"/><circle cx="394" cy="152" r="4" fill="#fff"/><circle cx="313" cy="25" r="4" fill="#fbac54"/>
+</svg>

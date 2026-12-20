@@ -1,0 +1,11 @@
+# Exports may contain personal information.
+practice-*.json
+practice-*.txt
+*.zip
+.env*
+*.log
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,471 @@
+'use strict';
+const $ = id=>document.getElementById(id);
+const main = $('main'), modal = $('modal');
+const key = 'english-practice-community:v1:' + location.pathname.replace(/index\.html$/,'');
+let state=Hub.empty(), lang='en-US', saved=null, blocked=false;
+try {
+  lang=localStorage.getItem(key+':lang') || lang;
+  if (!Object.hasOwn(languages,lang)) lang='en-US';
+  saved=localStorage.getItem(key);
+  if (saved!==null) state=Hub.validate(JSON.parse(saved));
+} catch { blocked=true; }
+const t = k=>labels[k]?.[Object.keys(languages).indexOf(lang)] || k;
+const h = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date = ts=>new Date(ts).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short'});
+function dayKey(time) {
+  const d=new Date(time);
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+let page='home', current='', tasks=[], filters={}, card=0, month=new Date(), toastTimer;
+month.setDate(1);
+const paths={
+  home:'M3 4h7v7H3zM14 4h7v5h-7zM3 15h7v6H3zM14 13h7v8h-7z',
+  courses:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  vocab:'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M4 17h15M8 13l3-7 3 7M9 11h4',
+  listening:'M3 15V11a9 9 0 0 1 18 0v4M3 13h4v8H5a2 2 0 0 1-2-2zM21 13h-4v8h2a2 2 0 0 0 2-2z',
+  speaking:'M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V7a2 2 0 0 1 3-2M7 10h10M7 14h6',
+  inbox:'M20 11v9H4V4h10M9 15l1-4 9-9 3 3-9 9z',
+  archive:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2',
+  reviews:'M6 7h15v13H6zM3 16V4h14M10 13h7',
+  data:'M4 4h16l2 9v7H2v-7zM2 13h6l2 3h4l2-3h6',
+  theme:'M20 15a9 9 0 0 1-11-11A9 9 0 1 0 20 15Z',
+  plus:'M5 12h14M12 5v14', arrow:'M4 12h16m-6-6 6 6-6 6',
+  menu:'M3 5h18M3 12h18M3 19h18', close:'M6 6l12 12M6 18 18 6',
+  left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',
+  days:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',
+  due:'M12 2a10 10 0 1 0 .01 0M12 6v6l3 2',
+  local:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  globe:'M12 2a10 10 0 1 0 .01 0M2 12h20M12 2q-9 10 0 20 9-10 0-20'
+};
+function icon(name) {
+  return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]||paths.inbox}"/></svg>`;
+}
+const btn=(action,text,cls='',value='',symbol='')=>`<button type="button" class="${cls}" data-act="${action}" data-value="${h(value)}">${symbol?icon(symbol):''}${h(text)}</button>`;
+const small=(action,name,label)=>`<button type="button" class="square" data-act="${action}" aria-label="${h(label)}" title="${h(label)}">${icon(name)}</button>`;
+const options=(pairs,value)=>pairs.map(([k,v])=>`<option value="${h(k)}" ${String(value)===String(k)?'selected':''}>${h(v)}</option>`).join('');
+const pairs=keys=>keys.map(k=>[k,t(k)]);
+const dayName=d=>lang==='zh-CN'?`第 ${d} 课`:`${t('day')} ${d}`;
+const dayOptions=()=>state.custom.map((c,i)=>[i+1,dayName(i+1)+' · '+c.title]);
+const lesson=d=>state.custom[d-1];
+const find=id=>tasks.find(x=>x.id===id);
+const past=id=>state.attempts.filter(a=>a.task===id).reverse();
+const mark=x=>state.reviews[x.id]?.mark||'new';
+const due=x=>state.reviews[x.id]?.due<=Date.now();
+const empty=()=>`<div class="empty">${icon('courses')}<h3>${t('empty')}</h3></div>`;
+const tag=k=>`<span class="tag ${k}">${t(k)}</span>`;
+function notify(message) {
+  if (modal.open) {
+    $('editorError').textContent=message;
+    return;
+  }
+  $('toast').textContent=message;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$('toast').textContent='',3400);
+}
+function error(e) {
+  notify(t(Object.hasOwn(labels,e.message)?e.message:'invalid'));
+}
+function commit(change) {
+  if (blocked) throw Error('storage');
+  const next=structuredClone(state);
+  change(next);
+  Hub.validate(next);
+  const raw=JSON.stringify(next);
+  try {
+    if (localStorage.getItem(key)!==saved) throw Error('conflict');
+    localStorage.setItem(key,raw);
+  } catch(e) { throw Error(e.message==='conflict'?'conflict':'storage'); }
+  saved=raw;
+  state=next;
+}
+function go(to,id='') {
+  window.speechSynthesis?.cancel();
+  document.body.classList.remove('expanded');
+  page=to; current=id; filters={}; card=0;
+  render();
+  window.scrollTo(0,0);
+  main.focus({preventScroll:true});
+}
+function render() {
+  tasks=Hub.exercises(state.custom);
+  document.documentElement.lang=lang;
+  document.documentElement.classList.toggle('dark',state.dark);
+  const route=page==='lesson'||page==='task'?'courses':page;
+  const nav=k=>btn('go',t(k),route===k?'active':'',k,k);
+  $('sidebar').innerHTML=`<div class="brand"><img src="book.svg" width="40" alt="">English<br>Practice Hub</div>
+    <nav>${nav('home')}<b>${t('learn')}</b>${['courses','vocab','listening','speaking'].map(nav).join('')}
+    <b>${t('track')}</b>${['reviews','inbox','archive'].map(nav).join('')}</nav>
+    <div class="bottom">${nav('data')}<small>${icon('local')}${t('local')}</small></div>`;
+  $('toolbar').innerHTML=`${small('menu','menu',t('menu'))}<strong>${t(route)}</strong>
+    <label class="locale">${icon('globe')}<select aria-label="${t('language')}" id="lang">${options(Object.entries(languages),lang)}</select></label>
+    ${small('theme','theme',t('theme'))}`;
+  if (blocked) {main.innerHTML=`<p role="alert">${t('storage')}</p>`;return;}
+  if(page==='home') home();
+  else if(page==='lesson') lessonView();
+  else if(page==='task') taskView();
+  else if(page==='data') dataView();
+  else browse();
+}
+function totals() {
+  return {days:new Set(state.attempts.map(a=>dayKey(a.time))).size,attempts:state.attempts.length,
+    words:tasks.filter(x=>x.type==='vocab').length,due:tasks.filter(due).length};
+}
+function home() {
+  const c=lesson(state.day);
+  const order=dayOptions().reverse().sort(([a],[b])=>Number(b===state.day)-Number(a===state.day));
+  main.innerHTML=`<section class="hero">
+    <div><div class="eyebrow">${c?dayName(state.day)+' · '+t('resume'):t('welcome')}</div>
+    <h1>${c?h(c.title):t('start')}</h1><p>${c?h(c.goal||c.scene):t('intro')}</p>
+    ${c?btn('lesson',t('open'),'primary',state.day,'arrow'):btn('create',t('create'),'primary','','plus')}</div>
+    <img src="library.svg" alt=""></section>
+    <div class="metrics">${Object.entries(totals()).map(([k,n],i)=>`<button data-act="go" data-value="${['archive','archive','vocab','reviews'][i]}">
+    <i>${icon(['days','inbox','vocab','due'][i])}</i><span><strong>${n}</strong>${t(k)}</span></button>`).join('')}</div>
+    <div class="grid"><section class="panel"><div class="row"><h2>${t('recent')}</h2>${btn('go',t('see'),'link','courses','arrow')}</div>
+    ${c?order.slice(0,4).map(([d])=>lessonRow(d)).join(''):`<div class="empty">${icon('courses')}<h3>${t('noLessons')}</h3>
+    <p>${t('emptyHelp')}</p>${btn('importPack',t('importPack'),'link')}</div>`}</section>
+    <section class="panel" id="calendar"></section></div>`;
+  calendar();
+}
+function calendar() {
+  const dates=new Set(state.attempts.map(a=>dayKey(a.time)));
+  const d=new Date(month), today=dayKey(Date.now());
+  let cells='';
+  for(let i=0;i<7;i++) cells+=`<b>${new Date(2024,0,i+1).toLocaleDateString(lang,{weekday:'narrow'})}</b>`;
+  cells+='<span></span>'.repeat((d.getDay()+6)%7);
+  while (d.getMonth()===month.getMonth()) {
+    const k=dayKey(d);
+    cells+=`<span class="${dates.has(k)?'studied ':''}${today===k?'today':''}">${d.getDate()}</span>`;
+    d.setDate(d.getDate()+1);
+  }
+  $('calendar').innerHTML=`<h2>${t('activity')}</h2><div class="row">${small('prev','left','‹')}
+    ${month.toLocaleDateString(lang,{year:'numeric',month:'long'})}${small('nextMonth','right','›')}</div><div class="dates">${cells}</div>`;
+}
+function lessonRow(d) {
+  const c=lesson(d), count=tasks.filter(x=>x.day===d && past(x.id).length).length;
+  return `<button class="line" data-act="lesson" data-value="${d}"><span class="number">${String(d).padStart(2,'0')}</span>
+    <span class="grow"><strong>${h(c.title)}</strong><small>${h([c.level,c.scene].filter(Boolean).join(' · '))}</small></span>
+    ${state.completed.includes(d)?tag('completed'):`<small>${count} / ${c.items.length}</small>`}${icon('right')}</button>`;
+}
+function taskRow(x) {
+  return `<button class="line" data-act="task" data-value="${x.id}"><i>${icon(x.type)}</i>
+    <span class="grow"><strong>${h(x.title)}</strong><small>${dayName(x.day)} · ${t(x.type)} · ${t('attempts')} ${past(x.id).length}</small></span>
+    ${tag(mark(x))}${icon('right')}</button>`;
+}
+function lessonView() {
+  const c=lesson(state.day), done=state.completed.includes(state.day);
+  const list=tasks.filter(x=>x.day===state.day);
+  main.innerHTML=`${btn('go',t('courses'),'link','courses','left')}<div class="row"><h1>${h(c.title)}</h1>
+    ${btn('finish',t(done?'reopen':'finish'))}</div><p>${h([dayName(state.day),c.level,c.scene,c.goal].filter(Boolean).join(' · '))}</p>
+    <section class="panel"><div class="row"><h2>${t('tasks')} · ${list.length}</h2>${btn('add',t('add'),'primary','','plus')}</div>
+    ${list.map(taskRow).join('')||empty()}</section>
+    <h2>${t('archive')}</h2>${historyCards(state.attempts.filter(a=>find(a.task).day===state.day).reverse())}`;
+}
+function rateBar(x) {
+  return `<div class="actions">${[2,1,3].map(i=>btn('rate',t(Hub.marks[i]),'',x.id+':'+i)).join('')}</div>`;
+}
+function models(x) {
+  return `<div class="sample">${[x.meaning,...x.models,x.note].filter(Boolean).map(v=>`<p>${h(v)}</p>`).join('')||'—'}</div>`;
+}
+function taskView() {
+  const x=find(current), previous=past(current), draft=state.drafts[current];
+  const spoken=x.type==='speaking';
+  const n=spoken?(x.prompts.findIndex((_,i)=>!draft?.[i]?.trim())+1||x.prompts.length):x.prompts.length;
+  main.innerHTML=`${btn('lesson',dayName(x.day)+' · '+lesson(x.day).title,'link',x.day,'left')}
+    <section class="panel"><div class="row">${tag(x.type)}${tag(mark(x))}</div>
+    <h1>${h(x.title)}</h1><p>${h(x.ipa||x.context)}</p>
+    ${x.script||x.type==='vocab'?`<div class="actions">${btn('play',t('play'),'','', 'listening')}${btn('stop',t('stop'))}
+    <select id="speed" aria-label="${t('speed')}">${options([.65,.8,1,1.15].map(v=>[v,v+'×']),1)}</select></div><small>${t('speechInfo')}</small>`:''}
+    ${x.script?`<details><summary>${t('script')}</summary><p>${h(x.script)}</p></details>`:''}
+    <form id="answers">${x.prompts.map((p,i)=>`<label class="question" ${i>=n?'hidden':''}>${i+1}. ${h(x.type==='vocab'?t('sentence'):p)}
+    <textarea name="answer" placeholder="${t('answer')}" rows="3">${h(draft?.[i])}</textarea></label>`).join('')}
+    <small id="draft">${draft?t('draft'):''}</small>
+    <div class="actions">${spoken&&n<x.prompts.length?btn('turn',t('nextTurn'),'primary'):''}
+    <button name="saveOnly" ${n<x.prompts.length?'hidden':''}>${t('only')}</button>
+    <button class="primary" name="pending" ${n<x.prompts.length?'hidden':''}>${t('queue')}</button></div>
+    <small>${t('queueInfo')}</small></form>
+    ${previous.length?`<details><summary>${t('model')}</summary>${models(x)}${rateBar(x)}</details>`:''}</section>
+    <h2>${t('archive')}</h2>${historyCards(previous)}`;
+}
+function historyCards(rows) {
+  return rows.map(a=>{
+    const x=find(a.task);
+    return `<details class="panel record"><summary>${tag(a.status)} ${h(x.title)} <small>${dayName(x.day)} · ${date(a.time)}</small></summary>
+    ${x.script?`<details><summary>${t('script')}</summary><p>${h(x.script)}</p></details>`:''}
+    ${a.answers.map((s,i)=>`<p><b>${i+1}. ${h(x.type==='vocab'?t('sentence'):x.prompts[i])}</b></p><blockquote>${h(s)}</blockquote>`).join('')}
+    ${a.notes.map(f=>`<section class="sample"><small>${date(f.time)}</small>${Hub.fields.filter(k=>f[k]).map(k=>`<p><b>${t(k)}</b><br>${h(f[k])}</p>`).join('')}</section>`).join('')}
+    <div class="actions">${a.status!=='reviewed'?btn('toggle',t(a.status==='saved'?'queue':'withdraw'),'',a.id):''}
+    ${btn('feedback',t('feedback'),'',a.id)}${btn('task',t('retry'),'link',a.task,'arrow')}</div></details>`;
+  }).join('')||empty();
+}
+
+function browse() {
+  const log=['inbox','archive'].includes(page), lessons=page==='courses', cards=page==='reviews';
+  if(page==='inbox' && filters.status===undefined) filters.status='pending';
+  const pick=(k,values)=>`<select data-filter="${k}" aria-label="${t(k)}">${options([['',t(k)+' · '+t('all')],...values],filters[k])}</select>`;
+  const actions=lessons?btn('create',t('create'),'primary','','plus'):page==='inbox'?
+    (filters.status==='reviewed'?'':filters.status==='saved'?btn('queueSaved',t('bulk'),'primary'):btn('exportQueue',t('exportQueue'),'primary'))+btn('importQueue',t('importQueue')):!log?
+    btn('add',t('add'),'primary',page,'plus'):'';
+  main.innerHTML=`<div class="row"><h1>${t(page)}</h1><div class="actions">${actions}</div></div>
+  ${page==='inbox'?`<p>${t('queueInfo')}</p>`:''}
+  <div class="filters"><input type="search" data-filter="q" placeholder="${t('search')}" aria-label="${t('search')}" value="${h(filters.q)}">
+  ${lessons?'':pick('day',dayOptions())}${log||cards?pick('type',pairs(Hub.types)):''}
+  ${log?pick('status',pairs(Hub.statuses))+['from','to'].map(k=>`<label>${t(k)} <input type="date" data-filter="${k}" value="${h(filters[k])}"></label>`).join(''):
+    lessons?'':pick('progress',pairs([...Hub.marks,'due']))}</div>
+  <div id="results"></div>`;
+  results();
+}
+function matches(values) {
+  return values.join('\n').toLocaleLowerCase().includes((filters.q||'').trim().toLocaleLowerCase());
+}
+function inScope(x) {
+  return (!filters.day||x.day===Number(filters.day)) && (!filters.type||filters.type===x.type) &&
+    (!filters.progress||(filters.progress==='due'?due(x):mark(x)===filters.progress));
+}
+function searchText(x) {
+  const c=lesson(x.day);
+  return [x.title,x.context,x.meaning,x.note,x.script,...x.prompts,c.title,c.scene,c.level];
+}
+function logs() {
+  return state.attempts.filter(a=>{
+    const x=find(a.task), day=dayKey(a.time);
+    return inScope(x) && (!filters.status||filters.status===a.status) &&
+      (!filters.from||day>=filters.from) && (!filters.to||day<=filters.to) &&
+      matches([...searchText(x),...a.answers,...a.notes.flatMap(f=>Hub.fields.map(k=>f[k]))]);
+  }).reverse();
+}
+function deck() {
+  return tasks.filter(x=>inScope(x)&&matches(searchText(x))&&(x.type==='vocab'||past(x.id).length))
+    .sort((a,b)=>(state.reviews[a.id]?.due||0)-(state.reviews[b.id]?.due||0));
+}
+function results() {
+  let html='';
+  if(page==='courses') {
+    html=state.custom.map((c,i)=>matches([c.title,c.scene,c.goal,c.level])?lessonRow(i+1):'').join('');
+  } else if(['archive','inbox'].includes(page)) {
+    $('results').innerHTML=historyCards(logs());return;
+  } else if(page==='reviews') {
+    const list=deck();
+    card=card%list.length||0;
+    const x=list[card];
+    if(x) html=`<div class="card"><div class="row">${tag(mark(x))}<small>${card+1} / ${list.length}</small>${btn('next',t('next'),'link','','right')}</div>
+      <h1>${h(x.title)}</h1><p>${h(x.ipa||x.prompts.join('\n'))}</p>
+      ${btn('task',t('practice'),'link',x.id,'arrow')}
+      <details><summary>${t('flip')}</summary>${models(x)}${rateBar(x)}</details></div>`;
+  } else {
+    html=tasks.filter(x=>x.type===page&&inScope(x)&&matches(searchText(x))).map(taskRow).join('');
+  }
+  $('results').innerHTML=`<div class="panel">${html||empty()}</div>`;
+}
+function dataView() {
+  main.innerHTML=`<h1>${t('data')}</h1>`+[
+    ['backup','privacy','restore'],['pack','packHelp','importPack'],['stats','statsHelp']
+  ].map(([a,b,c])=>`<section class="panel"><h2>${t(a)}</h2><p>${t(b)}</p>
+  <div class="actions">${btn(a,t(a),'primary')}${c?btn(c,t(c)):''}</div></section>`).join('');
+}
+const input=(k,required=false,multi=false,name=k)=>`<label>${t(k)}${required?' *':''}
+  ${multi?`<textarea rows="3" name="${name}" ${required?'required':''}></textarea>`:`<input name="${name}" ${required?'required':''}>`}</label>`;
+function show(action,content,id='') {
+  modal.innerHTML=`<form id="editor" data-mode="${action}" data-id="${id}">
+    <div class="row"><h2 id="modal-title">${t(action)}</h2>${small('cancel','close',t('close'))}</div>
+    ${content}<p role="alert" id="editorError"></p><footer class="actions">${btn('cancel',t('cancel'))}<button class="primary">${t('save')}</button></footer></form>`;
+  modal.showModal();
+}
+function part(type,removable) {
+  return `<fieldset>${input(type==='speaking'?'turn':'prompt',true,true,'prompt')}${input('model',false,true)}
+    ${removable?btn('remove',t('remove'),'link'):''}</fieldset>`;
+}
+function fields() {
+  const type=$('kind').value;
+  const grouped=['listening','speaking'].includes(type);
+  $('fields').innerHTML=type==='vocab'?input('word',true,false,'title')+input('ipa')+input('meaning',true)+input('example',false,true,'model'):
+    input('title',true)+(type==='listening'?input('script',true,true):input('context',false,true))+
+    `<div id="parts">${part(type,false)}</div>`+(grouped?btn('more',t(type==='speaking'?'nextTurn':'more'),'link','','plus'):'')+input('note',false,true);
+}
+function edit(action,value) {
+  if(action==='create'||(action==='add'&&!state.day)) {
+    show('create',input('title',true)+input('scene')+input('level')+input('goal',false,true));
+  } else if(action==='add') {
+    show('add',`<label>${t('courses')}<select name="day">${options(dayOptions(),state.day)}</select></label>
+      <label>${t('type')}<select id="kind" name="type">${options(pairs(Hub.types),value)}</select></label><div id="fields"></div>`);
+    fields();
+  } else {
+    const a=state.attempts.find(a=>a.id===value);
+    show(action,`<blockquote>${h(a.answers.join('\n'))}</blockquote>`+Hub.fields.map(k=>input(k,k==='comment',k!=='tag')).join(''),value);
+  }
+}
+function saveEdit(form) {
+  const data=new FormData(form), mode=form.dataset.mode;
+  const get=k=>String(data.get(k)??'').trim();
+  if (mode==='create') {
+    commit(s=>{
+      s.custom.push({title:get('title'),scene:get('scene'),level:get('level'),goal:get('goal'),items:[]});
+      s.day=s.custom.length;
+    });
+  } else if(mode==='add') {
+    const type=get('type'), day=Number(get('day'));
+    const item={type,title:get('title'),script:get('script'),ipa:get('ipa'),meaning:get('meaning'),context:get('context'),note:get('note'),
+      prompts:type==='vocab'?['Use this in a sentence.']:data.getAll('prompt').map(v=>v.trim()),models:data.getAll('model').map(v=>v.trim())};
+    commit(s=>{
+      s.day=day;
+      s.custom[day-1].items.push(item);
+      s.completed=s.completed.filter(d=>d!==day);
+    });
+  } else {
+    const f=Hub.feedback(Object.fromEntries(data));
+    commit(s=>{
+      const a=s.attempts.find(a=>a.id===form.dataset.id);
+      a.notes.push({...f,time:Date.now()}); a.status='reviewed';
+    });
+  }
+  modal.close();
+  if(mode!=='feedback') go('lesson'); else render();
+  notify(t('ok'));
+}
+function download(name,obj) {
+  const link=document.createElement('a'), plain=typeof obj==='string';
+  const url=URL.createObjectURL(new Blob([plain?obj:JSON.stringify(obj,null,2)],{type:plain?'text/plain;charset=utf-8':'application/json'}));
+  link.href=url;
+  link.download='practice-'+name+'-'+dayKey(Date.now())+(plain?'.txt':'.json');
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+// Project only instructional fields when sharing a lesson pack.
+function pack(list) {
+  Hub.exercises(list);
+  return list.map(({title,level,scene,goal,items})=>({title,level,scene,goal,
+    items:items.map(({type,title,ipa,meaning,context,script,note,prompts,models})=>
+      ({type,title,ipa,meaning,context,script,note,prompts,models}))}));
+}
+function loadFile(action) {
+  const input=document.createElement('input');
+  input.type='file';input.accept='.json,application/json';
+  input.onchange=async()=>{
+    try {
+      const file=input.files[0]; if(!file)return;
+      const data=JSON.parse(await file.text());
+      let message=t('ok');
+      if(action==='restore') {
+        Hub.validate(data);
+        if(!confirm(t('replace')))return;
+        commit(s=>{for(const k of Object.keys(Hub.empty()))s[k]=data[k];});
+      } else if(action==='importPack') {
+        if(data.format!=='practice-lessons/v1'||!data.lessons?.length)throw Error('invalid');
+        const lessons=pack(data.lessons);
+        commit(s=>{s.day=s.custom.length+1;s.custom.push(...lessons);});
+      } else {
+        commit(s=>{message=t('reviewed')+' · '+Hub.importNotes(s,data);});
+      }
+      go(action==='importQueue'?'archive':'home');
+      notify(message);
+    } catch(e){error(e);}
+  };
+  input.click();
+}
+function play() {
+  const x=find(current);
+  if(!window.speechSynthesis)throw Error('noSpeech');
+  speechSynthesis.cancel();
+  const msg=new SpeechSynthesisUtterance(x.script||x.title);
+  msg.lang='en-US';msg.rate=Number($('speed').value);
+  msg.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))notify(t('noSpeech'));};
+  speechSynthesis.speak(msg);
+}
+function dispatch(action,v,b) {
+  switch(action) {
+    case 'menu':document.body.classList.toggle('expanded');break;
+    case 'go':
+      go(v);
+      if(v==='reviews' && b.closest('.metrics')){filters.progress='due';browse();}
+      break;
+    case 'theme':commit(s=>s.dark=!s.dark);render();break;
+    case 'prev':case 'nextMonth':month.setMonth(month.getMonth()+(action==='prev'?-1:1));calendar();break;
+    case 'lesson':commit(s=>s.day=Number(v));go('lesson');break;
+    case 'task':go('task',v);break;
+    case 'finish':
+      commit(s=>{s.completed=s.completed.includes(s.day)?s.completed.filter(d=>d!==s.day):[...s.completed,s.day];});
+      render();break;
+    case 'create':case 'add':case 'feedback':edit(action,v);break;
+    case 'cancel':modal.close();break;
+    case 'remove':b.closest('fieldset').remove();break;
+    case 'more':$('parts').insertAdjacentHTML('beforeend',part($('kind').value,true));break;
+    case 'turn': {
+      const next=document.querySelector('.question[hidden]');
+      if(!next.previousElementSibling.querySelector('textarea').value.trim())throw Error('incomplete');
+      next.hidden=false;
+      next.querySelector('textarea').focus();
+      if(!document.querySelector('.question[hidden]')) {
+        b.remove();$('answers').querySelectorAll('button').forEach(el=>el.hidden=false);
+      }
+      break;
+    }
+    case 'play':play();break;
+    case 'stop':window.speechSynthesis?.cancel();break;
+    case 'toggle':
+      commit(s=>{const a=s.attempts.find(a=>a.id===v);a.status=a.status==='saved'?'pending':'saved';});
+      render();notify(t('ok'));break;
+    case 'rate': {
+      const [id,n]=v.split(':');
+      const next=page==='reviews'?deck()[(card+1)%deck().length]?.id:null;
+      commit(s=>Hub.rate(s,id,Number(n)));
+      if(next)card=Math.max(0,deck().findIndex(x=>x.id===next));
+      render();notify(t('ok'));break;
+    }
+    case 'next':card++;results();break;
+    case 'queueSaved': {
+      const ids=new Set(logs().filter(a=>a.status==='saved').map(a=>a.id));
+      if(!ids.size)throw Error('empty');
+      if(confirm(t('bulk')+' ('+ids.size+')?')){
+        commit(s=>s.attempts.forEach(a=>{if(ids.has(a.id))a.status='pending';}));
+        filters.status='pending';browse();
+      }
+      break;
+    }
+    case 'backup':download('backup',state);break;
+    case 'stats':download('summary',Object.entries(totals()).map(([k,n])=>t(k)+'  '+n).join('\n'));break;
+    case 'pack':
+      if(!state.custom.length)throw Error('empty');
+      download('lessons',{format:'practice-lessons/v1',lessons:pack(state.custom)});break;
+    case 'exportQueue':download('feedback',Hub.exchange(state,tasks,logs().map(a=>a.id)));break;
+    case 'restore':case 'importPack':case 'importQueue':loadFile(action);break;
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!e.target.closest('aside,[data-act="menu"]'))document.body.classList.remove('expanded');
+  if(b)try{dispatch(b.dataset.act,b.dataset.value,b);}catch(err){error(err);}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='lang') {
+    lang=e.target.value;
+    try{localStorage.setItem(key+':lang',lang);}catch{notify(t('storage'));}
+    render();
+  }
+  if(e.target.id==='kind')fields();
+});
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.filter){
+    filters[el.dataset.filter]=el.value;card=0;
+    if(page==='inbox' && el.dataset.filter==='status') browse(); else results();
+  }
+  if(el.name==='answer') {
+    try {
+      const d=new FormData($('answers')).getAll('answer');
+      commit(s=>s.drafts[current]=d);
+      $('draft').textContent=t('draft');
+    } catch(err){$('draft').textContent=t(err.message);error(err);}
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  try {
+    if(e.target.id==='editor') saveEdit(e.target);
+    else if(e.target.id==='answers') {
+      const answers=new FormData(e.target).getAll('answer');
+      const pending=e.submitter?.name==='pending';
+      commit(s=>Hub.submit(s,find(current),answers,pending));
+      render();notify(t(pending?'pending':'saved'));
+    }
+  } catch(err){error(err);}
+});
+render();
