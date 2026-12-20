@@ -147,3 +147,42 @@ test('lesson editor, grouped task, draft, submission and feedback work together'
   assert.equal(saved.attempts[0].notes.length,1);
   assert.deepEqual(saved.attempts[0].answers,['1','2']);
 });
+
+test('progress counts exercises once and never marks a lesson complete',()=>{
+  const {run,nodes,context}=view();
+  const [s,x]=fixture();
+  Hub.submit(s,x[1],['A','B'],true);
+  Hub.submit(s,x[1],['C','D'],false);
+  context.snapshot=s;
+  run('state=snapshot;go("lesson")');
+  assert.equal(run('answered(1).count'),1);
+  assert.equal(run('answered(1).total'),x.length);
+  assert.match(nodes.main.innerHTML,/aria-valuenow="1"/);
+  assert.equal(run('state.completed.length'),0);
+  assert.equal(run('progressBar(0)'),'');
+});
+test('cards escape lesson content on both faces and keep ratings hidden until flipped',()=>{
+  const {run,nodes,context}=view();
+  const [s]=fixture();
+  const word=s.custom[0].items.find(x=>x.type==='vocab');
+  word.title='<front>'; word.meaning='<back>';
+  context.snapshot=s;
+  run('state=snapshot;go("reviews")');
+  const html=nodes.results.innerHTML;
+  assert.match(html,/&lt;front&gt;/);
+  assert.match(html,/&lt;back&gt;/);
+  assert.match(html,/id="solution" aria-hidden="true"/);
+  assert.match(html,/id="rating" hidden/);
+  assert.doesNotMatch(html,/data-act="previous"|<front>|<back>/);
+});
+test('motion is local and switching themes keeps the current form intact',()=>{
+  const {run,store,nodes}=view();
+  nodes.main.innerHTML='in progress';
+  run('dispatch("theme",null,{});dispatch("ambient")');
+  assert.equal(nodes.main.innerHTML,'in progress');
+  assert.equal(run('state.dark && paused'),true);
+  assert.equal(store.get('english-practice-community:v1:/:pause'),'yes');
+  assert.equal(run('"paused" in state'),false);
+  run('dispatch("ambient")');
+  assert.equal(run('paused'),false);
+});

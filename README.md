@@ -50,6 +50,12 @@ Drafts save as you type. Choose **Save only** to keep an attempt in your history
 
 ## Review your progress
 
+The progress bar counts each exercise once, even if you try it several times. You decide when to mark the lesson complete.
+
+Tap a flashcard to reveal the answer and rating controls. Swipe left or right to move between cards, use the on-screen arrows, or press the left and right arrow keys while the card has focus.
+
+The pause button on the Overview banner turns off animations across the app. This preference stays in your browser. The app also respects your device’s reduced motion setting.
+
 - Open a lesson or **History** to revisit earlier answers and feedback. Search by keyword, or filter the history by lesson, exercise type, status, and date.
 - Use **Flashcards** to study vocabulary and revisit exercises you have tried. **Review soon** schedules another review in 10 minutes. **Learning** increases the interval in stages. **Mastered** schedules a review in 30 days.
 - Mark a lesson complete when you are ready. The calendar highlights days when you saved an attempt.
