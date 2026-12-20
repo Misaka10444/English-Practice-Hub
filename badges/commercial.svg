@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="24" viewBox="0 0 256 24" role="img" aria-label="Commercial use: Permission required">
+  <title>Commercial use: Permission required</title>
+  <defs><clipPath id="shape"><rect width="256" height="24" rx="5"/></clipPath></defs>
+  <g clip-path="url(#shape)">
+    <rect width="115" height="24" fill="#333849"/>
+    <rect x="115" width="141" height="24" fill="#954210"/>
+  </g>
+  <g fill="white" font-family="Verdana,Arial,sans-serif" font-size="12" text-anchor="middle">
+    <text x="57.5" y="16">Commercial use</text>
+    <text x="185.5" y="16">Permission required</text>
+  </g>
+</svg>

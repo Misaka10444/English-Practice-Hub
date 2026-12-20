@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="24" viewBox="0 0 230 24" role="img" aria-label="License: Personal noncommercial">
+  <title>License: Personal noncommercial</title>
+  <defs><clipPath id="shape"><rect width="230" height="24" rx="5"/></clipPath></defs>
+  <g clip-path="url(#shape)">
+    <rect width="65" height="24" fill="#333849"/>
+    <rect x="65" width="165" height="24" fill="#5644b8"/>
+  </g>
+  <g fill="white" font-family="Verdana,Arial,sans-serif" font-size="12" text-anchor="middle">
+    <text x="32.5" y="16">License</text>
+    <text x="147.5" y="16">Personal noncommercial</text>
+  </g>
+</svg>

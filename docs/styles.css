@@ -45,6 +45,9 @@ nav b,.eyebrow{display:block;letter-spacing:.12em;text-transform:uppercase;font-
 .bottom{margin-top:auto;padding-top:30px}
 .bottom small{display:flex;gap:10px;align-items:center;padding:18px 14px 0;border-top:1px solid var(--line);margin-top:14px}
 .bottom .icon{width:16px}
+.project-credit{max-width:1350px;margin:0 auto;padding:0 4% 24px;text-align:center;font-size:.875rem}
+.project-credit a{color:var(--sub);text-decoration:none}
+.project-credit a:hover,.project-credit a:focus-visible{color:var(--accent);text-decoration:underline}
 #workspace{margin-left:var(--rail)}
 #toolbar{padding:0 4%;height:75px;display:flex;gap:15px;align-items:center;border-bottom:1px solid var(--line);background:var(--panel)}
 #toolbar strong{font-size:1.16rem;letter-spacing:-.02em}

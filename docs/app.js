@@ -19,6 +19,7 @@ function dayKey(time) {
 }
 let page='home', current='', tasks=[], filters={}, card=0, month=new Date(), toastTimer;
 month.setDate(1);
+// English Practice Hub interface artwork © 2026 Misaka10444. See LICENSE and NOTICE.
 const paths={
   home:'M3 4h7v7H3zM14 4h7v5h-7zM3 15h7v6H3zM14 13h7v8h-7z',
   courses:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',

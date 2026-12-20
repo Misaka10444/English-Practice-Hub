@@ -1,5 +1,7 @@
 # English Practice Hub
 
+[![License: Personal noncommercial](badges/license.svg)](LICENSE) [![Source: Available](badges/source.svg)](NOTICE) [![Commercial use: Permission required](badges/commercial.svg)](LICENSE)
+
 Build English lessons from material you choose. Write an answer, get feedback, and try again. Each attempt stays in your history alongside its corrections, so you can see how your English changes over time.
 
 Both editions start with an empty journal. The interface defaults to English (US) and supports four additional languages.
@@ -79,7 +81,7 @@ Keep backups and feedback files outside the repository. The language preference 
 
 ## Hosting and development
 
-The `docs` directory contains the standalone app. You can serve it from a subdirectory or select `/docs` as the publishing folder for GitHub Pages. The integration requires the Worker build. The test workflow does not deploy either edition.
+Serve the `docs` directory on your computer or a private host for personal use. Public deployment requires prior written permission under the [license](LICENSE). The integration requires the Worker build. The test workflow does not deploy either edition.
 
 Run the tests with Node.js 22.13 or later. No additional packages are required.
 
@@ -98,3 +100,13 @@ node --test
 | [worker.js](integration/worker.js) | Authenticated journal API and MCP endpoint |
 | [tools.js](integration/tools.js) | Tool schemas and teacher permissions |
 | [sync.js](integration/sync.js) | Private Site synchronization and learning preferences |
+
+## License and credits
+
+Copyright © 2026 [Misaka10444](https://github.com/Misaka10444). All rights reserved except as granted in the [Personal Noncommercial License](LICENSE).
+
+You may study, modify, and privately host a copy for your own noncommercial learning or research. Keep the credits intact. Your own lessons and answers remain yours. You can share them with a teacher or study partner.
+
+Commercial use, resale, public hosting, redistribution, or using the artwork in another project requires prior written permission, subject to the exceptions in the license. GitHub viewing and forking rights remain unchanged.
+
+See the [artwork credits](NOTICE) and [contribution guidelines](CONTRIBUTING.md). To request permission, contact the maintainer through the [original repository](https://github.com/Misaka10444/English-Practice-Hub).
