@@ -2,6 +2,11 @@
 const languages = {'en-US':'English (US)','zh-CN':'简体中文','ja-JP':'日本語','es-ES':'Español','fr-FR':'Français'};
 // One column per locale, in the same order as the language picker.
 const labels = Object.fromEntries(`
+previous|Previous card|上一张|前のカード|Tarjeta anterior|Carte précédente
+showFront|Show question|查看正面|表に戻る|Mostrar pregunta|Afficher la question
+pauseMotion|Pause animations|暂停动效|アニメーションを停止|Pausar animaciones|Suspendre les animations
+resumeMotion|Resume animations|恢复动效|アニメーションを再開|Reanudar animaciones|Reprendre les animations
+attempted|Exercises attempted|已作答的练习|解答した問題数|Ejercicios intentados|Exercices tentés
 home|Overview|学习概览|ホーム|Resumen|Aperçu
 bulk|Queue all shown|全部加入待批改|表示中の回答を添削待ちにする|Poner las visibles en cola|Mettre la sélection en attente
 courses|Lessons|课程|レッスン|Lecciones|Leçons

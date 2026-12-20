@@ -20,6 +20,9 @@ let page='home', current='', tasks=[], filters={}, card=0, month=new Date(), toa
 month.setDate(1);
 // English Practice Hub interface artwork © 2026 Misaka10444. See LICENSE and NOTICE.
 const paths={
+  pauseFlow:'M8 5v14M16 5v14',playFlow:'M7 4l12 8-12 8z',
+  check:'M4 12l5 5L20 6',alert:'M12 4v10m0 5v1',
+  sun:'M12 7a5 5 0 1 0 .01 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1',
   home:'M3 4h7v7H3zM14 4h7v5h-7zM3 15h7v6H3zM14 13h7v8h-7z',
   courses:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   vocab:'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M4 17h15M8 13l3-7 3 7M9 11h4',
@@ -54,17 +57,136 @@ const mark=x=>state.reviews[x.id]?.mark||'new';
 const due=x=>state.reviews[x.id]?.due<=Date.now();
 const empty=()=>`<div class="empty">${icon('courses')}<h3>${t('empty')}</h3></div>`;
 const tag=k=>`<span class="tag ${k}">${t(k)}</span>`;
-function notify(message) {
+const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const compact=window.matchMedia?.('(max-width: 920px)');
+let paused=false, gesture=null;
+try{paused=localStorage.getItem(key+':pause')==='yes';}catch{}
+function applyMotion(){
+  document.documentElement.classList.toggle('still',paused);
+  const button=document.querySelector?.('[data-act="ambient"]');
+  if(button){
+    const label=t(paused?'resumeMotion':'pauseMotion');
+    button.innerHTML=icon(paused?'playFlow':'pauseFlow');
+    button.title=label;
+    button.setAttribute('aria-label',label);
+  }
+}
+function animateIn(el,offset=7){
+  if(!el?.animate||paused||reducedMotion?.matches)return;
+  el.getAnimations?.().filter(a=>a.id==='enter').forEach(a=>a.cancel());
+  el.animate([{opacity:0,transform:`translateY(${offset}px)`},{opacity:1,transform:'translateY(0)'}],
+    {id:'enter',duration:235,easing:'cubic-bezier(.2,.75,.22,1)'});
+}
+function setDrawer(open,restoreFocus=false){
+  open=Boolean(open&&compact?.matches);
+  document.body.classList.toggle('expanded',open);
+  $('sidebar').inert=Boolean(compact?.matches&&!open);
+  $('workspace').inert=open;
+  const trigger=document.querySelector?.('[data-act="menu"]');
+  trigger?.setAttribute('aria-expanded',String(open));
+  trigger?.setAttribute('aria-controls','sidebar');
+  if(open)$('sidebar').querySelector('.active')?.focus();
+  else if(restoreFocus)trigger?.focus();
+}
+compact?.addEventListener?.('change',()=>setDrawer(false));
+
+function answered(day){
+  const ids=new Set(state.attempts.map(a=>a.task));
+  const list=tasks.filter(x=>x.day===day);
+  return {count:list.filter(x=>ids.has(x.id)).length,total:list.length};
+}
+function progressBar(day){
+  const {count,total}=answered(day);
+  if(!total)return '';
+  return `<span class="coverage"><span>${t('attempted')}</span><b>${count} / ${total}</b></span>
+    <span class="track" role="progressbar" aria-label="${t('attempted')}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${count}">
+    <span style="width:${100*count/total}%"></span></span>`;
+}
+
+function reviewCard(x,index,total){
+  const examples=[x.meaning,...x.models,x.note].filter(v=>v.trim());
+  const recent=past(x.id)[0];
+  const back=examples.length?examples:recent?.answers||[];
+  const title=examples.length?t('model'):t('answer');
+  const prompt=x.type==='vocab'?x.ipa:x.prompts.join('\n');
+  return `<section class="card" aria-label="${t('reviews')}">
+    <div class="row">${tag(mark(x))}<small aria-live="polite">${dayName(x.day)} · ${index+1} / ${total}</small>
+    <div class="pager">${total>1?small('previous','left',t('previous'))+small('next','right',t('next')):''}</div></div>
+    <button class="flip" type="button" data-act="flip" aria-expanded="false" aria-controls="solution">
+      <span class="sheet">
+        <span class="face front"><small>${t(x.type)}</small><strong>${h(x.title)}</strong>
+          <span>${h(prompt)}</span><b>${t('flip')}</b></span>
+        <span class="face reverse" id="solution" aria-hidden="true"><small>${title}</small>
+          ${back.map(v=>`<span>${h(v)}</span>`).join('')}<b>${t('showFront')}</b></span>
+      </span>
+    </button>
+    <div id="rating" hidden>${rateBar(x)}</div>
+    ${btn('task',t('practice'),'link',x.id,'arrow')}</section>`;
+}
+function flip(button){
+  const open=button.getAttribute('aria-expanded')!=='true';
+  button.setAttribute('aria-expanded',String(open));
+  button.querySelector('.front').setAttribute('aria-hidden',String(open));
+  $('solution').setAttribute('aria-hidden',String(!open));
+  $('rating').hidden=!open;
+  if(open)animateIn($('rating'),4);
+}
+function changeCard(delta,focus=true){
+  const count=deck().length;
+  if(count<2)return;
+  card=(card+delta+count)%count;
+  results();
+  const next=document.querySelector('.flip');
+  if(focus)next?.focus({preventScroll:true});
+  animateIn(next,4);
+}
+document.addEventListener('keydown',e=>{
+  if(modal.open||e.defaultPrevented)return;
+  if(document.body.classList.contains('expanded')){
+    if(e.key==='Escape')setDrawer(false,true);
+    return;
+  }
+  if(page!=='reviews'||e.ctrlKey||e.altKey||e.metaKey||!e.target.closest('.card'))return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();
+    changeCard(e.key==='ArrowRight'?1:-1);
+  }
+});
+document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.pointerType!=='touch')return;
+  const target=e.target.closest('.flip');
+  if(!target)return;
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,target};
+});
+document.addEventListener('pointercancel',()=>{gesture=null;});
+document.addEventListener('pointerup',e=>{
+  if(!gesture||gesture.id!==e.pointerId)return;
+  const {target,x,y}=gesture;
+  gesture=null;
+  const dx=e.clientX-x,dy=e.clientY-y;
+  if(!target.isConnected||Math.abs(dx)<54||Math.abs(dx)<1.6*Math.abs(dy)||deck().length<2)return;
+  // Ignore the synthetic click after a horizontal swipe. Vertical motion stays native.
+  target.addEventListener('click',ev=>ev.stopPropagation(),{once:true});
+  changeCard(dx<0?1:-1,false);
+});
+function notify(message,issue=false) {
   if (modal.open) {
     $('editorError').textContent=message;
     return;
   }
-  $('toast').textContent=message;
+  const toast=$('toast');
+  toast.classList.toggle('issue',issue);
+  toast.innerHTML=icon(issue?'alert':'check')+'<span>'+h(message)+'</span>';
+  toast.getAnimations?.().forEach(a=>a.cancel());
+  if(!paused&&!reducedMotion?.matches&&toast.animate){
+    toast.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0',offset:.07},
+      {opacity:1,translate:'0 0',offset:.93},{opacity:0,translate:'0 3px'}],{duration:3400,fill:'forwards'});
+  }
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>$('toast').textContent='',3400);
 }
 function error(e) {
-  notify(t(Object.hasOwn(labels,e.message)?e.message:'invalid'));
+  notify(t(Object.hasOwn(labels,e.message)?e.message:'invalid'),true);
 }
 function commit(change) {
   if (blocked) throw Error('storage');
@@ -81,31 +203,37 @@ function commit(change) {
 }
 function go(to,id='') {
   window.speechSynthesis?.cancel();
-  document.body.classList.remove('expanded');
+  setDrawer(false);
   page=to; current=id; filters={}; card=0;
   render();
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
+  animateIn(main);
 }
 function render() {
   tasks=Hub.exercises(state.custom);
   document.documentElement.lang=lang;
   document.documentElement.classList.toggle('dark',state.dark);
   const route=page==='lesson'||page==='task'?'courses':page;
+  const module=page==='task'?find(current)?.type:route;
+  document.documentElement.setAttribute?.('data-module',module);
   const nav=k=>btn('go',t(k),route===k?'active':'',k,k);
-  $('sidebar').innerHTML=`<div class="brand"><img src="book.svg" width="40" alt="">English<br>Practice Hub</div>
+  $('sidebar').innerHTML=`<div class="brand"><img src="book.svg" width="40" alt=""><span>English<br>Practice Hub</span>${small('dismiss','close',t('close'))}</div>
     <nav>${nav('home')}<b>${t('learn')}</b>${['courses','vocab','listening','speaking'].map(nav).join('')}
     <b>${t('track')}</b>${['reviews','inbox','archive'].map(nav).join('')}</nav>
     <div class="bottom">${nav('data')}<small>${icon('local')}${t('local')}</small></div>`;
   $('toolbar').innerHTML=`${small('menu','menu',t('menu'))}<strong>${t(route)}</strong>
     <label class="locale">${icon('globe')}<select aria-label="${t('language')}" id="lang">${options(Object.entries(languages),lang)}</select></label>
-    ${small('theme','theme',t('theme'))}`;
+    ${small('theme',state.dark?'sun':'theme',t('theme'))}`;
+  $('sidebar').querySelector?.('.active')?.setAttribute('aria-current','page');
+  setDrawer(false);
   if (blocked) {main.innerHTML=`<p role="alert">${t('storage')}</p>`;return;}
   if(page==='home') home();
   else if(page==='lesson') lessonView();
   else if(page==='task') taskView();
   else if(page==='data') dataView();
   else browse();
+  applyMotion();
 }
 function totals() {
   return {days:new Set(state.attempts.map(a=>dayKey(a.time))).size,attempts:state.attempts.length,
@@ -115,10 +243,12 @@ function home() {
   const c=lesson(state.day);
   const order=dayOptions().reverse().sort(([a],[b])=>Number(b===state.day)-Number(a===state.day));
   main.innerHTML=`<section class="hero">
+    ${small('ambient','pauseFlow',t('pauseMotion'))}
     <div><div class="eyebrow">${c?dayName(state.day)+' · '+t('resume'):t('welcome')}</div>
     <h1>${c?h(c.title):t('start')}</h1><p>${c?h(c.goal||c.scene):t('intro')}</p>
     ${c?btn('lesson',t('open'),'primary',state.day,'arrow'):btn('create',t('create'),'primary','','plus')}</div>
     <img src="library.svg" alt=""></section>
+    ${c&&c.items.length?`<div class="home-progress">${progressBar(state.day)}</div>`:''}
     <div class="metrics">${Object.entries(totals()).map(([k,n],i)=>`<button data-act="go" data-value="${['archive','archive','vocab','reviews'][i]}">
     <i>${icon(['days','inbox','vocab','due'][i])}</i><span><strong>${n}</strong>${t(k)}</span></button>`).join('')}</div>
     <div class="grid"><section class="panel"><div class="row"><h2>${t('recent')}</h2>${btn('go',t('see'),'link','courses','arrow')}</div>
@@ -142,13 +272,13 @@ function calendar() {
     ${month.toLocaleDateString(lang,{year:'numeric',month:'long'})}${small('nextMonth','right','›')}</div><div class="dates">${cells}</div>`;
 }
 function lessonRow(d) {
-  const c=lesson(d), count=tasks.filter(x=>x.day===d && past(x.id).length).length;
+  const c=lesson(d), {count}=answered(d);
   return `<button class="line" data-act="lesson" data-value="${d}"><span class="number">${String(d).padStart(2,'0')}</span>
     <span class="grow"><strong>${h(c.title)}</strong><small>${h([c.level,c.scene].filter(Boolean).join(' · '))}</small></span>
     ${state.completed.includes(d)?tag('completed'):`<small>${count} / ${c.items.length}</small>`}${icon('right')}</button>`;
 }
 function taskRow(x) {
-  return `<button class="line" data-act="task" data-value="${x.id}"><i>${icon(x.type)}</i>
+  return `<button class="line" data-kind="${x.type}" data-act="task" data-value="${x.id}"><i>${icon(x.type)}</i>
     <span class="grow"><strong>${h(x.title)}</strong><small>${dayName(x.day)} · ${t(x.type)} · ${t('attempts')} ${past(x.id).length}</small></span>
     ${tag(mark(x))}${icon('right')}</button>`;
 }
@@ -158,7 +288,7 @@ function lessonView() {
   main.innerHTML=`${btn('go',t('courses'),'link','courses','left')}<div class="row"><h1>${h(c.title)}</h1>
     ${btn('finish',t(done?'reopen':'finish'))}</div><p>${h([dayName(state.day),c.level,c.scene,c.goal].filter(Boolean).join(' · '))}</p>
     <section class="panel"><div class="row"><h2>${t('tasks')} · ${list.length}</h2>${btn('add',t('add'),'primary','','plus')}</div>
-    ${list.map(taskRow).join('')||empty()}</section>
+    ${progressBar(state.day)}${list.map(taskRow).join('')||empty()}</section>
     <h2>${t('archive')}</h2>${historyCards(state.attempts.filter(a=>find(a.task).day===state.day).reverse())}`;
 }
 function rateBar(x) {
@@ -172,14 +302,14 @@ function taskView() {
   const spoken=x.type==='speaking';
   const n=spoken?(x.prompts.findIndex((_,i)=>!draft?.[i]?.trim())+1||x.prompts.length):x.prompts.length;
   main.innerHTML=`${btn('lesson',dayName(x.day)+' · '+lesson(x.day).title,'link',x.day,'left')}
-    <section class="panel"><div class="row">${tag(x.type)}${tag(mark(x))}</div>
+    <section class="panel task-panel"><div class="row">${tag(x.type)}${tag(mark(x))}</div>
     <h1>${h(x.title)}</h1><p>${h(x.ipa||x.context)}</p>
     ${x.script||x.type==='vocab'?`<div class="actions">${btn('play',t('play'),'','', 'listening')}${btn('stop',t('stop'))}
     <select id="speed" aria-label="${t('speed')}">${options([.65,.8,1,1.15].map(v=>[v,v+'×']),1)}</select></div><small>${t('speechInfo')}</small>`:''}
     ${x.script?`<details><summary>${t('script')}</summary><p>${h(x.script)}</p></details>`:''}
     <form id="answers">${x.prompts.map((p,i)=>`<label class="question" ${i>=n?'hidden':''}>${i+1}. ${h(x.type==='vocab'?t('sentence'):p)}
     <textarea name="answer" placeholder="${t('answer')}" rows="3">${h(draft?.[i])}</textarea></label>`).join('')}
-    <small id="draft">${draft?t('draft'):''}</small>
+    <small id="draft" role="status">${draft?t('draft'):''}</small>
     <div class="actions">${spoken&&n<x.prompts.length?btn('turn',t('nextTurn'),'primary'):''}
     <button name="saveOnly" ${n<x.prompts.length?'hidden':''}>${t('only')}</button>
     <button class="primary" name="pending" ${n<x.prompts.length?'hidden':''}>${t('queue')}</button></div>
@@ -248,10 +378,7 @@ function results() {
     const list=deck();
     card=card%list.length||0;
     const x=list[card];
-    if(x) html=`<div class="card"><div class="row">${tag(mark(x))}<small>${card+1} / ${list.length}</small>${btn('next',t('next'),'link','','right')}</div>
-      <h1>${h(x.title)}</h1><p>${h(x.ipa||x.prompts.join('\n'))}</p>
-      ${btn('task',t('practice'),'link',x.id,'arrow')}
-      <details><summary>${t('flip')}</summary>${models(x)}${rateBar(x)}</details></div>`;
+    if(x)html=reviewCard(x,card,list.length);
   } else {
     html=tasks.filter(x=>x.type===page&&inScope(x)&&matches(searchText(x))).map(taskRow).join('');
   }
@@ -320,7 +447,7 @@ function saveEdit(form) {
   }
   modal.close();
   if(mode!=='feedback') go('lesson'); else render();
-  notify(t('ok'));
+  notify(t(mode==='feedback'?'reviewed':'ok'));
 }
 function download(name,obj) {
   const link=document.createElement('a'), plain=typeof obj==='string';
@@ -373,12 +500,21 @@ function play() {
 }
 function dispatch(action,v,b) {
   switch(action) {
-    case 'menu':document.body.classList.toggle('expanded');break;
+    case 'menu':setDrawer(true);break;
+    case 'dismiss':setDrawer(false,true);break;
+    case 'ambient':
+      paused=!paused;
+      try{localStorage.setItem(key+':pause',paused?'yes':'no');}catch{}
+      applyMotion();break;
     case 'go':
       go(v);
       if(v==='reviews' && b.closest('.metrics')){filters.progress='due';browse();}
       break;
-    case 'theme':commit(s=>s.dark=!s.dark);render();break;
+    case 'theme':
+      commit(s=>s.dark=!s.dark);
+      document.documentElement.classList.toggle('dark',state.dark);
+      b.innerHTML=icon(state.dark?'sun':'theme');
+      break;
     case 'prev':case 'nextMonth':month.setMonth(month.getMonth()+(action==='prev'?-1:1));calendar();break;
     case 'lesson':commit(s=>s.day=Number(v));go('lesson');break;
     case 'task':go('task',v);break;
@@ -392,7 +528,7 @@ function dispatch(action,v,b) {
     case 'turn': {
       const next=document.querySelector('.question[hidden]');
       if(!next.previousElementSibling.querySelector('textarea').value.trim())throw Error('incomplete');
-      next.hidden=false;
+      next.hidden=false;animateIn(next);
       next.querySelector('textarea').focus();
       if(!document.querySelector('.question[hidden]')) {
         b.remove();$('answers').querySelectorAll('button').forEach(el=>el.hidden=false);
@@ -403,15 +539,22 @@ function dispatch(action,v,b) {
     case 'stop':window.speechSynthesis?.cancel();break;
     case 'toggle':
       commit(s=>{const a=s.attempts.find(a=>a.id===v);a.status=a.status==='saved'?'pending':'saved';});
-      render();notify(t('ok'));break;
+      render();notify(t(state.attempts.find(a=>a.id===v).status));break;
     case 'rate': {
       const [id,n]=v.split(':');
       const next=page==='reviews'?deck()[(card+1)%deck().length]?.id:null;
       commit(s=>Hub.rate(s,id,Number(n)));
       if(next)card=Math.max(0,deck().findIndex(x=>x.id===next));
-      render();notify(t('ok'));break;
+      if(page==='reviews'){
+        results();
+        document.querySelector('.flip')?.focus({preventScroll:true});
+        animateIn($('results'),4);
+      }else render();
+      notify(t(Hub.marks[Number(n)]));break;
     }
-    case 'next':card++;results();break;
+    case 'flip':flip(b);break;
+    case 'previous':changeCard(-1);break;
+    case 'next':changeCard(1);break;
     case 'queueSaved': {
       const ids=new Set(logs().filter(a=>a.status==='saved').map(a=>a.id));
       if(!ids.size)throw Error('empty');
@@ -432,7 +575,9 @@ function dispatch(action,v,b) {
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
-  if(!e.target.closest('aside,[data-act="menu"]'))document.body.classList.remove('expanded');
+  if(document.body.classList.contains('expanded')&&!e.target.closest('aside')){
+    setDrawer(false,true);return;
+  }
   if(b)try{dispatch(b.dataset.act,b.dataset.value,b);}catch(err){error(err);}
 });
 document.addEventListener('change',e=>{
