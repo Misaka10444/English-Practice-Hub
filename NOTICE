@@ -1,0 +1,28 @@
+English Practice Hub
+Copyright © 2026 Misaka10444
+Original repository: https://github.com/Misaka10444/English-Practice-Hub
+License: English Practice Hub Personal Noncommercial License 1.0 (see LICENSE)
+
+Project artwork
+
+- docs/book.svg — The violet book and star mark used in the sidebar and tab.
+- docs/library.svg — The opening illustration with a book, lettering, sound
+  bubble, and paper airplane.
+- docs/app.js — Inline SVG paths for navigation and practice controls.
+- badges/ — Repository status labels for the README.
+
+The original interface graphics were drawn in SVG for this project during
+AI-assisted development. The README badges are local text graphics. No
+third-party image pack or font file is bundled. The illustration may use
+Georgia when available on the viewer's device.
+
+The license applies to protectable project-specific expression, to the extent
+the rights holders control it. No exclusive rights are claimed in common
+symbols, basic shapes, typefaces, generic ideas, or third-party marks.
+
+Project names belonging to others identify compatible services. References
+to those services do not imply sponsorship or endorsement.
+
+Keep this notice with source copies. You may credit your own changes
+separately. Learning materials and personal records belong to their respective
+rights holders and are not part of this notice.
