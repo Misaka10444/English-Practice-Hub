@@ -1,6 +1,7 @@
 'use strict';
 const Hub = (() => {
-  const statuses = ['saved','pending','reviewed'];
+  const statuses = ['saved','pending','reviewed','removed'];
+  const topics=['vocab','grammar','expressions','pronunciation','usage','notes'];
   const marks = ['new','learning','again','mastered'];
   const fields = ['comment','correction','natural','reason','tag'];
   const check = (ok, message = 'invalid') => { if (!ok) throw new Error(message); };
@@ -26,7 +27,7 @@ const Hub = (() => {
     return result;
   }
   function empty() {
-    return {format:'practice-hub/v1',day:0,completed:[],custom:[],attempts:[],reviews:{},drafts:{},dark:false};
+    return {format:'practice-hub/v1',day:0,completed:[],knowledge:[],custom:[],attempts:[],reviews:{},drafts:{},dark:false};
   }
   function tuple(v,n) {
     return Array.isArray(v) && v.length===n && v.every(string);
@@ -41,6 +42,13 @@ const Hub = (() => {
     const tasks = new Map(exercises(list).map(x=>[x.id,x]));
     const day = n=>Number.isInteger(n) && n>0 && n<=list.length;
     check((list.length ? day(state.day) : state.day===0) && Array.isArray(state.completed) && state.completed.every(day) && new Set(state.completed).size===state.completed.length);
+    if (state.knowledge===undefined) state.knowledge=[];
+    check(Array.isArray(state.knowledge));
+    for(const k of state.knowledge){
+      check(k && string(k.title) && string(k.note) && topics.includes(k.type));
+      check(Array.isArray(k.days) && k.days.every(day) && new Set(k.days).size===k.days.length);
+      check(Array.isArray(k.links) && k.links.every(id=>tasks.has(id)) && new Set(k.links).size===k.links.length);
+    }
     const seen = new Set();
     check(Array.isArray(state.attempts));
     for (const a of state.attempts) {
@@ -99,6 +107,18 @@ const Hub = (() => {
     }
     return changes.length;
   }
-  return {types,statuses,marks,fields,exercises,empty,validate,feedback,submit,rate,exchange,importNotes};
+  function move(state,id,action){
+    const a=state.attempts.find(item=>item.id===id);
+    const allowed={edit:['saved','pending'],remove:['saved'],recover:['removed'],queue:['saved']};
+    check(a && Object.hasOwn(allowed,action) && allowed[action].includes(a.status),'mismatch');
+    if(action==='edit'){
+      const draft=state.drafts[a.task];
+      check(!draft?.some(v=>v.trim())||JSON.stringify(draft)===JSON.stringify(a.answers),'existingDraft');
+      state.drafts[a.task]=[...a.answers];
+    }
+    a.status=action==='recover'?'saved':action==='queue'?'pending':'removed';
+    return a.task;
+  }
+  return {topics,move,types,statuses,marks,fields,exercises,empty,validate,feedback,submit,rate,exchange,importNotes};
 })();
 if (typeof module !== 'undefined') module.exports = Hub;

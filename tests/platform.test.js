@@ -186,3 +186,67 @@ test('motion is local and switching themes keeps the current form intact',()=>{
   run('dispatch("ambient")');
   assert.equal(run('paused'),false);
 });
+
+test('withdrawal protects drafts and preserves prior answers across restoration',()=>{
+  const [s,tasks]=fixture(), x=tasks[0];
+  const a=Hub.submit(s,x,[' first ','second'],true);
+  const batch=Hub.exchange(s,tasks,[a.id]);
+  s.drafts[x.id]=['existing',''];
+  assert.throws(()=>Hub.move(s,a.id,'edit'),/existingDraft/);
+  assert.equal(a.status,'pending');
+  delete s.drafts[x.id];
+  Hub.move(s,a.id,'edit');
+  s.drafts[x.id][0]='changed';
+  assert.equal(a.answers[0],' first ');
+  assert.equal(a.status,'removed');
+  assert.throws(()=>Hub.importNotes(s,batch),/mismatch/);
+  Hub.move(s,a.id,'recover');
+  Hub.move(s,a.id,'remove');
+  assert.equal(Hub.validate(JSON.parse(JSON.stringify(s))).attempts[0].status,'removed');
+});
+test('general and linked notes never inflate progress or enter lesson packs',()=>{
+  const [s,x]=fixture();
+  delete s.knowledge;
+  Hub.validate(s);
+  s.knowledge.push({type:'grammar',title:'<tag>',note:'private note',days:[1],links:[x[0].id,x[1].id]});
+  const {run,nodes}=view();
+  run('state='+JSON.stringify(s)+';go("knowledge")');
+  assert.match(nodes.results.innerHTML,/&lt;tag&gt;/);
+  assert.equal(run('answered(1).total'),x.length);
+  assert.doesNotMatch(run('JSON.stringify(pack(state.custom))'),/private note/);
+  s.knowledge[0].links.push('unknown');
+  assert.throws(()=>Hub.validate(s));
+});
+
+test('word practice advances on both save paths and restores a withdrawn draft',()=>{
+  const [s]=fixture();
+  const word=s.custom[0].items[0];
+  s.custom[0].items.push({...word,title:'second'},{...word,title:'third'});
+  const {run,events,context,nodes}=view();
+  context.setTimeout=context.clearTimeout=()=>{};
+  context.FormData=class{getAll(){return ['example','answer'];}};
+  run('state='+JSON.stringify(s)+';go("task","d1-t1")');
+  const submit=name=>events.submit({preventDefault(){},target:{id:'answers'},submitter:{name}});
+  submit('saveOnly');
+  assert.equal(run('current'),'d1-t7');
+  submit('pending');
+  assert.equal(run('current'),'d1-t8');
+  run('dispatch("edit",state.attempts[1].id)');
+  assert.equal(run('current'),'d1-t7');
+  assert.match(nodes.main.innerHTML,/>example<\/textarea>/);
+  run('go("activities")');
+  assert.match(nodes.results.innerHTML,/third/);
+  run('go("mistakes")');
+  assert.equal(run('state.attempts.length'),2);
+});
+test('error tags count once per answer and escape markup',()=>{
+  const [s,x]=fixture();
+  const a=Hub.submit(s,x[0],['a','b'],true);
+  const file=Hub.exchange(s,x,[a.id]);
+  Object.assign(file.rows[0],{comment:'ok',tag:'<usage>, <usage>'});
+  Hub.importNotes(s,file);
+  assert.throws(()=>Hub.move(s,a.id,'edit'));
+  const {run,nodes}=view();
+  run('state='+JSON.stringify(s)+';go("mistakes")');
+  assert.match(nodes.results.innerHTML,/&lt;usage&gt; · 1/);
+});

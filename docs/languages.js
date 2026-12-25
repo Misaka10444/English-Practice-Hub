@@ -2,6 +2,25 @@
 const languages = {'en-US':'English (US)','zh-CN':'简体中文','ja-JP':'日本語','es-ES':'Español','fr-FR':'Français'};
 // One column per locale, in the same order as the language picker.
 const labels = Object.fromEntries(`
+activities|Practice Library|练习库|練習ライブラリ|Biblioteca de práctica|Exercices
+selectSaved|Queue selected|勾选送批|選択した回答を送る|Poner selección en cola|Mettre les réponses choisies en attente
+editNote|Edit note|编辑知识点|ノートを編集|Editar nota|Modifier la note
+expressions|Expressions|固定表达|表現|Expresiones|Expressions
+pronunciation|Pronunciation|发音|発音|Pronunciación|Prononciation
+usage|Usage notes|用法辨析|使い分け|Uso|Usage
+notes|Notes|学习笔记|ノート|Notas|Notes
+knowledge|Knowledge Library|知识库|知識ライブラリ|Biblioteca de conocimientos|Bibliothèque de notions
+newNote|Add a note|添加知识点|ノートを追加|Añadir nota|Ajouter une note
+general|General|通用知识|共通|General|Général
+links|Linked exercises|关联练习|関連する練習|Ejercicios vinculados|Exercices associés
+revise|Continue editing|继续修改|編集を続ける|Seguir editando|Continuer à modifier
+returnEdit|Withdraw and edit|撤回并修改|取り下げて編集|Retirar y editar|Retirer et modifier
+removed|Removed|已移出|除外済み|Retiradas|Retirées
+shelve|Remove from saved|移出已保存|保存済みから除外|Quitar de guardadas|Retirer des réponses enregistrées
+recover|Restore to saved|恢复到已保存|保存済みに戻す|Volver a guardadas|Restaurer dans les réponses enregistrées
+existingDraft|Finish the current draft first. Your earlier answer is unchanged.|请先处理当前草稿，原答已保留。|先に下書きを保存してください。元の回答は変わりません。|Termina el borrador primero. La respuesta sigue intacta.|Terminez le brouillon en cours. La réponse reste intacte.
+wordNext|Save and continue|保存并下一词|保存して次へ|Guardar y continuar|Enregistrer et continuer
+mistakes|Error tracker|错题追踪|間違いの記録|Registro de errores|Suivi des erreurs
 previous|Previous card|上一张|前のカード|Tarjeta anterior|Carte précédente
 showFront|Show question|查看正面|表に戻る|Mostrar pregunta|Afficher la question
 pauseMotion|Pause animations|暂停动效|アニメーションを停止|Pausar animaciones|Suspendre les animations

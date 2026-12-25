@@ -54,6 +54,24 @@ function checkPage(){
     }
     check(find('.front strong').textContent==='A','swipe back');
     check(root.scrollWidth<=root.clientWidth,'card overflow');
+    w.go('task','d1-t1');
+    const submit=name=>{
+      const box=find('textarea[name=answer]');
+      box.value='A short example.';
+      box.dispatchEvent(new w.Event('input',{bubbles:true}));
+      find('button[name='+name+']').click();
+    };
+    submit('saveOnly');
+    check(find('.task-panel h1').textContent==='B','word navigation');
+    submit('pending');
+    w.go('inbox');
+    find('.record summary').click();
+    click('edit');
+    check(find('textarea[name=answer]').value==='A short example.','withdraw and edit');
+    for(const page of ['knowledge','activities','vocab','mistakes','inbox']){
+      w.go(page);
+      check(root.scrollWidth<=root.clientWidth,'overflow in '+page);
+    }
     document.body.textContent='BROWSER_OK';
   }catch(e){document.body.textContent=String(e.stack||e);}
 }

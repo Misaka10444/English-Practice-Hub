@@ -31,6 +31,16 @@ Select **New lesson**, give it a title, and choose **Add exercise**. You can com
 
 Drafts save as you type. Choose **Save only** to keep an attempt in your history or **Queue for feedback** to add it to your local review queue. After submission, open **Model answer** to compare your work with any examples you added.
 
+## Organize study material
+
+Open **Practice Library** to browse exercises grouped by lesson and type. Use **Knowledge Library** for reference notes. Leave a note unlinked for general study, or select several lessons and exercises. A note linked to an exercise also appears in its lesson. Notes do not count toward practice progress. Vocabulary cards read directly from your lesson entries.
+
+Vocabulary practice keeps words in lesson order. Use the arrows to move without submitting. Both save buttons advance to the next word when available. The last word stays open for review.
+
+In **Feedback**, use **Withdraw and edit** or **Continue editing** to return an answer to the editor. The previous version stays under **Removed** and in History. Choose **Restore to saved** to recover it. A different unfinished draft blocks the edit until you finish that draft. Withdrawing cannot recall a file already shared.
+
+Use the **Error tracker** to review recurring feedback tags. Separate tags with commas. Each tag counts once per attempt. Notes and removed attempts are included in full backups. Lesson packs exclude journal notes and attempts.
+
 ## Review your progress
 
 The progress bar counts each exercise once, even if you try it several times. You decide when to mark the lesson complete.
@@ -47,7 +57,7 @@ The pause button on the Overview banner turns off animations across the app. Thi
 
 You can add feedback directly to any attempt. To exchange a batch with a teacher or study partner, use the **Feedback** tab. The queue stays in your browser until you choose to export and share a file. The app does not send messages or grade answers automatically.
 
-1. To queue earlier work, filter by **Saved**, narrow the results, and select **Queue all shown**.
+1. To queue earlier work, filter by **Saved**, narrow the results, and select **Queue all shown**. To send a smaller set to the local queue, check individual answers and choose **Queue selected**.
 2. Filter by **Pending** and select **Export pending**. Share the JSON file only with someone you trust. It contains the selected prompts and your answers.
 3. Ask the reviewer to fill in `comment` for each returned entry. They can also fill in `correction`, `natural`, `reason`, and `tag`. Keep unused fields as empty strings and leave the IDs and original answers unchanged.
 4. Select **Import feedback** and open the returned file. To return a partial batch, remove unfinished rows first. A mismatched, withdrawn, or previously reviewed entry prevents the entire batch from being applied.

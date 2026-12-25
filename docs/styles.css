@@ -244,3 +244,46 @@ button:disabled{opacity:.6;cursor:default}
   button{scale:1!important;translate:none!important}
   .hero [data-act=ambient]{display:none}
 }
+
+/* Keep the reading surface quiet and reserve deeper color for navigation. */
+:root{
+  --paper:#f7f9ff;--line:#cbd8ef;
+  --wash:linear-gradient(122deg,#f4faff,#f9f7ff 55%,#f1f7ff);
+  --band:linear-gradient(128deg,#b7e1ff,#c9d8ff 48%,#dfc6ff);
+  --surface:linear-gradient(125deg,#e1f2ff,#e6ecff 48%,#efe4ff);
+  --control:#f7faff;
+}
+.dark{
+  --paper:#10182e;--line:#374864;
+  --wash:linear-gradient(125deg,#0a1426,#15162e,#0d1933);
+  --band:linear-gradient(128deg,#123553,#222d58 48%,#38275a);
+  --surface:linear-gradient(125deg,#132a42,#1b2542 48%,#282342);
+  --control:#111f37;
+}
+body{background:var(--wash) fixed;min-height:100vh}
+#toolbar,#sidebar,.hero{background:var(--band);background-size:165% 165%;animation:sky 24s ease-in-out infinite alternate}
+#sidebar .active,.primary{background:linear-gradient(115deg,#235ebd,#6440b7);color:#fff;box-shadow:0 4px 13px #34349025}
+.panel,.metrics button,dialog,.reference,.face.front{background:var(--surface)}
+input,select,textarea,.locale select{background-color:var(--control)}
+.unit{margin:22px 0}
+.unit>h3{display:flex;align-items:center;gap:9px;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px}
+.reference{border-radius:16px;border:1px solid var(--line);box-shadow:var(--depth);padding:18px;min-width:0;display:flex;flex-direction:column;align-items:stretch}
+.reference h3,.reference p{margin:4px 0 8px;white-space:pre-wrap}
+.reference .link{align-self:flex-start;margin-top:auto;padding-inline:0}
+.reference+.reference:not(.tiles *){margin-top:10px}
+.choice{display:flex;align-items:center;gap:10px}
+.choice input{width:18px;min-height:18px;flex:none}
+.run{margin:12px 0;border-block:1px solid var(--line);padding:6px 0}
+#toolbar strong{min-width:0;line-height:1.2}
+@keyframes sky{to{background-position:100% 80%}}
+@keyframes arrive{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+.tiles .reference,.unit,.record{animation:arrive .25s var(--ease) backwards}
+.tiles :nth-child(2),.unit:nth-of-type(2){animation-delay:35ms}
+.tiles :nth-child(3),.unit:nth-of-type(3){animation-delay:70ms}
+.tiles :nth-child(n+4),.unit:nth-of-type(n+4){animation-delay:105ms}
+@media(max-width:560px){.reference{padding:14px}.unit{margin:14px 0}.run strong{font-size:.9rem}}
+
+#sidebar nav button{gap:10px;padding-inline:10px}
+#sidebar .icon{flex-shrink:0}
+@media(max-width:560px){#toolbar strong{font-size:.92rem}.filters label{min-width:min(175px,100%)}}

@@ -39,6 +39,9 @@ const paths={
   days:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',
   due:'M12 2a10 10 0 1 0 .01 0M12 6v6l3 2',
   local:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  activities:'M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5',
+  knowledge:'M12 6Q7 2 2 5v15q5-3 10 1 5-4 10-1V5q-5-3-10 1v15',
+  mistakes:'M3 4h18v16H3zM7 9l6 6m0-6-6 6m9-6h2m-2 6h2',
   globe:'M12 2a10 10 0 1 0 .01 0M2 12h20M12 2q-9 10 0 20 9-10 0-20'
 };
 function icon(name) {
@@ -219,8 +222,8 @@ function render() {
   document.documentElement.setAttribute?.('data-module',module);
   const nav=k=>btn('go',t(k),route===k?'active':'',k,k);
   $('sidebar').innerHTML=`<div class="brand"><img src="book.svg" width="40" alt=""><span>English<br>Practice Hub</span>${small('dismiss','close',t('close'))}</div>
-    <nav>${nav('home')}<b>${t('learn')}</b>${['courses','vocab','listening','speaking'].map(nav).join('')}
-    <b>${t('track')}</b>${['reviews','inbox','archive'].map(nav).join('')}</nav>
+    <nav>${nav('home')}<b>${t('learn')}</b>${['courses','activities','knowledge','vocab','listening','speaking','grammar'].map(nav).join('')}
+    <b>${t('track')}</b>${['reviews','mistakes','inbox','archive'].map(nav).join('')}</nav>
     <div class="bottom">${nav('data')}<small>${icon('local')}${t('local')}</small></div>`;
   $('toolbar').innerHTML=`${small('menu','menu',t('menu'))}<strong>${t(route)}</strong>
     <label class="locale">${icon('globe')}<select aria-label="${t('language')}" id="lang">${options(Object.entries(languages),lang)}</select></label>
@@ -282,14 +285,55 @@ function taskRow(x) {
     <span class="grow"><strong>${h(x.title)}</strong><small>${dayName(x.day)} · ${t(x.type)} · ${t('attempts')} ${past(x.id).length}</small></span>
     ${tag(mark(x))}${icon('right')}</button>`;
 }
+function groups(list,draw){
+  return (draw===reference?Hub.topics:Hub.types).map(type=>{
+    const rows=list.filter(x=>x.type===type);
+    return rows.length?`<section class="unit" data-kind="${type}"><h3>${icon(type)} ${t(type)} · ${rows.length}</h3>${rows.map(draw).join('')}</section>`:'';
+  }).join('');
+}
+function noteDays(k){
+  return [...new Set([...k.days,...k.links.map(id=>find(id).day)])];
+}
+function reference(k){
+  const days=noteDays(k);
+  return `<article class="reference"><small>${days.map(dayName).join(' · ')||t('general')}</small>
+    <h3>${h(k.title)}</h3><p>${h(k.note)}</p>
+    ${btn('editNote',t('editNote'),'link',state.knowledge.indexOf(k))}
+    ${k.links.map(id=>btn('task',find(id).title,'link',id,'arrow')).join('')}</article>`;
+}
+function wordList(rows){
+  return state.custom.map((c,i)=>{
+    const words=rows.filter(x=>x.day===i+1);
+    if(!words.length)return '';
+    return `<section class="unit"><h2>${dayName(i+1)} · ${h(c.title)} <small>${words.length}</small></h2>
+      <div class="tiles">${words.map(x=>`<article class="reference"><div class="row"><h3>${h(x.title)}</h3>${tag(mark(x))}</div>
+      <small>${h(x.ipa)}</small><p>${h(x.meaning)}</p>${x.models.filter(Boolean).map(ex=>`<p>${h(ex)}</p>`).join('')}
+      ${btn('task',t('practice'),'link',x.id,'arrow')}</article>`).join('')}</div></section>`;
+  }).join('');
+}
+function wordRun(x){
+  return x.type==='vocab'?tasks.filter(w=>w.day===x.day&&w.type==='vocab'):[];
+}
+function wordControls(x){
+  const run=wordRun(x), i=run.findIndex(w=>w.id===x.id);
+  if(i<0)return '';
+  return `<div class="row run">${i?small('backWord','left',t('previous')):'<span></span>'}
+    <strong>${t('vocab')} · ${i+1} / ${run.length}</strong>
+    ${i+1<run.length?small('forwardWord','right',t('next')):'<span></span>'}</div>`;
+}
 function lessonView() {
   const c=lesson(state.day), done=state.completed.includes(state.day);
   const list=tasks.filter(x=>x.day===state.day);
   main.innerHTML=`${btn('go',t('courses'),'link','courses','left')}<div class="row"><h1>${h(c.title)}</h1>
     ${btn('finish',t(done?'reopen':'finish'))}</div><p>${h([dayName(state.day),c.level,c.scene,c.goal].filter(Boolean).join(' · '))}</p>
     <section class="panel"><div class="row"><h2>${t('tasks')} · ${list.length}</h2>${btn('add',t('add'),'primary','','plus')}</div>
-    ${progressBar(state.day)}${list.map(taskRow).join('')||empty()}</section>
+    ${progressBar(state.day)}${groups(list,taskRow)||empty()}</section>
+    ${linkedNotes(state.day)}
     <h2>${t('archive')}</h2>${historyCards(state.attempts.filter(a=>find(a.task).day===state.day).reverse())}`;
+}
+function linkedNotes(day){
+  const list=state.knowledge.filter(k=>noteDays(k).includes(day));
+  return list.length?`<details class="panel"><summary>${t('knowledge')} · ${list.length}</summary>${groups(list,reference)}</details>`:'';
 }
 function rateBar(x) {
   return `<div class="actions">${[2,1,3].map(i=>btn('rate',t(Hub.marks[i]),'',x.id+':'+i)).join('')}</div>`;
@@ -303,7 +347,7 @@ function taskView() {
   const n=spoken?(x.prompts.findIndex((_,i)=>!draft?.[i]?.trim())+1||x.prompts.length):x.prompts.length;
   main.innerHTML=`${btn('lesson',dayName(x.day)+' · '+lesson(x.day).title,'link',x.day,'left')}
     <section class="panel task-panel"><div class="row">${tag(x.type)}${tag(mark(x))}</div>
-    <h1>${h(x.title)}</h1><p>${h(x.ipa||x.context)}</p>
+    ${wordControls(x)}<h1>${h(x.title)}</h1><p>${h(x.ipa||x.context)}</p>
     ${x.script||x.type==='vocab'?`<div class="actions">${btn('play',t('play'),'','', 'listening')}${btn('stop',t('stop'))}
     <select id="speed" aria-label="${t('speed')}">${options([.65,.8,1,1.15].map(v=>[v,v+'×']),1)}</select></div><small>${t('speechInfo')}</small>`:''}
     ${x.script?`<details><summary>${t('script')}</summary><p>${h(x.script)}</p></details>`:''}
@@ -311,7 +355,7 @@ function taskView() {
     <textarea name="answer" placeholder="${t('answer')}" rows="3">${h(draft?.[i])}</textarea></label>`).join('')}
     <small id="draft" role="status">${draft?t('draft'):''}</small>
     <div class="actions">${spoken&&n<x.prompts.length?btn('turn',t('nextTurn'),'primary'):''}
-    <button name="saveOnly" ${n<x.prompts.length?'hidden':''}>${t('only')}</button>
+    <button name="saveOnly" ${n<x.prompts.length?'hidden':''}>${t(wordRun(x).at(-1)?.id!==x.id&&x.type==='vocab'?'wordNext':'only')}</button>
     <button class="primary" name="pending" ${n<x.prompts.length?'hidden':''}>${t('queue')}</button></div>
     <small>${t('queueInfo')}</small></form>
     ${previous.length?`<details><summary>${t('model')}</summary>${models(x)}${rateBar(x)}</details>`:''}</section>
@@ -320,12 +364,14 @@ function taskView() {
 function historyCards(rows) {
   return rows.map(a=>{
     const x=find(a.task);
-    return `<details class="panel record"><summary>${tag(a.status)} ${h(x.title)} <small>${dayName(x.day)} · ${date(a.time)}</small></summary>
+    return `${page==='inbox'&&filters.status==='saved'?`<label class="choice"><input type="checkbox" name="picked" value="${a.id}">${h(x.title)} · ${date(a.time)}</label>`:''}<details class="panel record"><summary>${tag(a.status)} ${h(x.title)} <small>${dayName(x.day)} · ${date(a.time)}</small></summary>
     ${x.script?`<details><summary>${t('script')}</summary><p>${h(x.script)}</p></details>`:''}
     ${a.answers.map((s,i)=>`<p><b>${i+1}. ${h(x.type==='vocab'?t('sentence'):x.prompts[i])}</b></p><blockquote>${h(s)}</blockquote>`).join('')}
     ${a.notes.map(f=>`<section class="sample"><small>${date(f.time)}</small>${Hub.fields.filter(k=>f[k]).map(k=>`<p><b>${t(k)}</b><br>${h(f[k])}</p>`).join('')}</section>`).join('')}
-    <div class="actions">${a.status!=='reviewed'?btn('toggle',t(a.status==='saved'?'queue':'withdraw'),'',a.id):''}
-    ${btn('feedback',t('feedback'),'',a.id)}${btn('task',t('retry'),'link',a.task,'arrow')}</div></details>`;
+    <div class="actions">${a.status==='removed'?btn('recover',t('recover'),'',a.id):
+      a.status==='pending'?btn('edit',t('returnEdit'),'',a.id):
+      a.status==='saved'?btn('edit',t('revise'),'',a.id)+btn('queue',t('queue'),'',a.id)+btn('removeSaved',t('shelve'),'link',a.id):''}
+    ${a.status==='removed'?'':btn('feedback',t('feedback'),'',a.id)}${btn('task',t('retry'),'link',a.task,'arrow')}</div></details>`;
   }).join('')||empty();
 }
 
@@ -333,15 +379,15 @@ function browse() {
   const log=['inbox','archive'].includes(page), lessons=page==='courses', cards=page==='reviews';
   if(page==='inbox' && filters.status===undefined) filters.status='pending';
   const pick=(k,values)=>`<select data-filter="${k}" aria-label="${t(k)}">${options([['',t(k)+' · '+t('all')],...values],filters[k])}</select>`;
-  const actions=lessons?btn('create',t('create'),'primary','','plus'):page==='inbox'?
-    (filters.status==='reviewed'?'':filters.status==='saved'?btn('queueSaved',t('bulk'),'primary'):btn('exportQueue',t('exportQueue'),'primary'))+btn('importQueue',t('importQueue')):!log?
+  const actions=page==='knowledge'?btn('newNote',t('newNote'),'primary','','plus'):page==='mistakes'?'':lessons?btn('create',t('create'),'primary','','plus'):page==='inbox'?
+    (['removed','reviewed'].includes(filters.status)?'':filters.status==='saved'?btn('queuePicked',t('selectSaved'),'primary')+btn('queueSaved',t('bulk')):btn('exportQueue',t('exportQueue'),'primary'))+btn('importQueue',t('importQueue')):!log?
     btn('add',t('add'),'primary',page,'plus'):'';
   main.innerHTML=`<div class="row"><h1>${t(page)}</h1><div class="actions">${actions}</div></div>
   ${page==='inbox'?`<p>${t('queueInfo')}</p>`:''}
   <div class="filters"><input type="search" data-filter="q" placeholder="${t('search')}" aria-label="${t('search')}" value="${h(filters.q)}">
-  ${lessons?'':pick('day',dayOptions())}${log||cards?pick('type',pairs(Hub.types)):''}
+  ${lessons?'':pick('day',dayOptions())}${page==='knowledge'?pick('type',pairs(Hub.topics)):log||cards||page==='mistakes'||page==='activities'?pick('type',pairs(Hub.types)):''}
   ${log?pick('status',pairs(Hub.statuses))+['from','to'].map(k=>`<label>${t(k)} <input type="date" data-filter="${k}" value="${h(filters[k])}"></label>`).join(''):
-    lessons?'':pick('progress',pairs([...Hub.marks,'due']))}</div>
+    lessons||page==='knowledge'?'':pick('progress',pairs([...Hub.marks,'due']))}</div>
   <div id="results"></div>`;
   results();
 }
@@ -354,7 +400,7 @@ function inScope(x) {
 }
 function searchText(x) {
   const c=lesson(x.day);
-  return [x.title,x.context,x.meaning,x.note,x.script,...x.prompts,c.title,c.scene,c.level];
+  return [x.title,x.context,x.meaning,x.note,x.script,...x.prompts,...x.models,x.ipa,c.title,c.scene,c.level];
 }
 function logs() {
   return state.attempts.filter(a=>{
@@ -370,7 +416,35 @@ function deck() {
 }
 function results() {
   let html='';
-  if(page==='courses') {
+  if(page==='activities'){
+    const rows=tasks.filter(x=>inScope(x)&&matches(searchText(x)));
+    $('results').innerHTML=state.custom.map((c,i)=>{
+      const list=rows.filter(x=>x.day===i+1);
+      return list.length?`<section class="panel">${btn('lesson',dayName(i+1)+' · '+c.title,'link',i+1,'arrow')}${groups(list,taskRow)}</section>`:'';
+    }).join('')||empty();return;
+  } else if(page==='knowledge'){
+    const notes=state.knowledge.filter(k=>(!filters.day||noteDays(k).includes(+filters.day))&&
+      (!filters.type||k.type===filters.type)&&matches([k.title,k.note,...k.links.map(id=>find(id).title)]));
+    const words=tasks.filter(x=>x.type==='vocab'&&inScope(x)&&matches(searchText(x)));
+    $('results').innerHTML=(groups(notes,reference)+wordList(words))||empty();return;
+  } else if(page==='vocab'){
+    $('results').innerHTML=wordList(tasks.filter(x=>x.type==='vocab'&&inScope(x)&&matches(searchText(x))))||empty();return;
+  } else if(page==='mistakes'){
+    const counts=new Map();
+    for(const a of state.attempts){
+      const x=find(a.task);
+      if(!inScope(x))continue;
+      const tags=new Set(a.notes.flatMap(f=>f.tag.split(/[,，、;；\n]/).map(v=>v.trim()).filter(Boolean)));
+      for(const name of tags){
+        if(!matches([name,...searchText(x)]))continue;
+        if(!counts.has(name))counts.set(name,{n:0,rows:[]});
+        const group=counts.get(name);
+        group.n++;group.rows.push(a);
+      }
+    }
+    $('results').innerHTML=[...counts].sort((a,b)=>b[1].n-a[1].n).map(([name,g])=>
+      `<details class="panel"><summary>${h(name)} · ${g.n}</summary>${historyCards(g.rows.reverse())}</details>`).join('')||empty();return;
+  } else if(page==='courses') {
     html=state.custom.map((c,i)=>matches([c.title,c.scene,c.goal,c.level])?lessonRow(i+1):'').join('');
   } else if(['archive','inbox'].includes(page)) {
     $('results').innerHTML=historyCards(logs());return;
@@ -396,7 +470,7 @@ function show(action,content,id='') {
   modal.innerHTML=`<form id="editor" data-mode="${action}" data-id="${id}">
     <div class="row"><h2 id="modal-title">${t(action)}</h2>${small('cancel','close',t('close'))}</div>
     ${content}<p role="alert" id="editorError"></p><footer class="actions">${btn('cancel',t('cancel'))}<button class="primary">${t('save')}</button></footer></form>`;
-  modal.showModal();
+  modal.showModal();animateIn(modal);
 }
 function part(type,removable) {
   return `<fieldset>${input(type==='speaking'?'turn':'prompt',true,true,'prompt')}${input('model',false,true)}
@@ -424,6 +498,14 @@ function edit(action,value) {
 function saveEdit(form) {
   const data=new FormData(form), mode=form.dataset.mode;
   const get=k=>String(data.get(k)??'').trim();
+  if(mode==='newNote'||mode==='editNote'){
+    const entry={title:get('title'),note:get('note'),type:get('type'),days:data.getAll('days').map(Number),links:data.getAll('links')};
+    commit(s=>{
+      if(mode==='newNote')s.knowledge.push(entry);
+      else s.knowledge[Number(form.dataset.id)]=entry;
+    });
+    modal.close();go('knowledge');return;
+  }
   if (mode==='create') {
     commit(s=>{
       s.custom.push({title:get('title'),scene:get('scene'),level:get('level'),goal:get('goal'),items:[]});
@@ -521,6 +603,15 @@ function dispatch(action,v,b) {
     case 'finish':
       commit(s=>{s.completed=s.completed.includes(s.day)?s.completed.filter(d=>d!==s.day):[...s.completed,s.day];});
       render();break;
+    case 'newNote':case 'editNote':{
+      const item=action==='editNote'?state.knowledge[Number(v)]:null;
+      const choices=(key,items)=>items.length?`<details><summary>${t(key==='days'?'courses':'links')}</summary>
+        ${items.map(([id,text])=>`<label class="choice"><input type="checkbox" name="${key}" value="${h(id)}" ${item?.[key].includes(id)?'checked':''}>${h(text)}</label>`).join('')}</details>`:'';
+      show(action,input('title',true)+`<label>${t('type')}<select name="type">${options(pairs(Hub.topics),item?.type||'grammar')}</select></label>`+
+        input('note',true,true)+choices('days',dayOptions())+choices('links',tasks.map(x=>[x.id,dayName(x.day)+' · '+x.title])),item?String(Number(v)):'');
+      if(item)for(const k of ['title','note'])$('editor').elements.namedItem(k).value=item[k];
+      break;
+    }
     case 'create':case 'add':case 'feedback':edit(action,v);break;
     case 'cancel':modal.close();break;
     case 'remove':b.closest('fieldset').remove();break;
@@ -537,9 +628,23 @@ function dispatch(action,v,b) {
     }
     case 'play':play();break;
     case 'stop':window.speechSynthesis?.cancel();break;
-    case 'toggle':
-      commit(s=>{const a=s.attempts.find(a=>a.id===v);a.status=a.status==='saved'?'pending':'saved';});
-      render();notify(t(state.attempts.find(a=>a.id===v).status));break;
+    case 'backWord':case 'forwardWord':{
+      const run=wordRun(find(current));
+      const next=run[run.findIndex(x=>x.id===current)+(action==='forwardWord'?1:-1)];
+      if(next)go('task',next.id);
+      break;
+    }
+    case 'edit':case 'removeSaved':case 'recover':case 'queue':{
+      let id;
+      commit(s=>{id=Hub.move(s,v,action==='removeSaved'?'remove':action);});
+      if(action==='edit'){
+        go('task',id);
+        main.querySelector?.('textarea')?.focus();
+      }else{
+        render();notify(t(state.attempts.find(a=>a.id===v).status));
+      }
+      break;
+    }
     case 'rate': {
       const [id,n]=v.split(':');
       const next=page==='reviews'?deck()[(card+1)%deck().length]?.id:null;
@@ -555,6 +660,12 @@ function dispatch(action,v,b) {
     case 'flip':flip(b);break;
     case 'previous':changeCard(-1);break;
     case 'next':changeCard(1);break;
+    case 'queuePicked':{
+      const ids=[...main.querySelectorAll('input[name=picked]:checked')].map(el=>el.value);
+      if(!ids.length)throw Error('empty');
+      commit(s=>ids.forEach(id=>Hub.move(s,id,'queue')));
+      filters.status='pending';browse();break;
+    }
     case 'queueSaved': {
       const ids=new Set(logs().filter(a=>a.status==='saved').map(a=>a.id));
       if(!ids.size)throw Error('empty');
@@ -610,7 +721,9 @@ document.addEventListener('submit',e=>{
       const answers=new FormData(e.target).getAll('answer');
       const pending=e.submitter?.name==='pending';
       commit(s=>Hub.submit(s,find(current),answers,pending));
-      render();notify(t(pending?'pending':'saved'));
+      const x=find(current),run=wordRun(x),next=run[run.findIndex(w=>w.id===current)+1];
+      if(next)go('task',next.id);else render();
+      notify([t(pending?'pending':'saved'),x.type==='vocab'?x.title:'',x.type==='vocab'?x.meaning:''].filter(Boolean).join(' · '));
     }
   } catch(err){error(err);}
 });
