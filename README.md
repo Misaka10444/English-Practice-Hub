@@ -35,6 +35,8 @@ Drafts save as you type. Choose **Save only** to keep an attempt in your history
 
 Open **Practice Library** to browse exercises grouped by lesson and type. Use **Knowledge Library** for reference notes. Leave a note unlinked for general study, or select several lessons and exercises. A note linked to an exercise also appears in its lesson. Notes do not count toward practice progress. Vocabulary cards read directly from your lesson entries.
 
+In **Vocabulary**, use the lesson shortcuts to jump between groups without changing your filters. Select **Look up** on a card to compare its examples with the dictionary, or open **Dictionary** to search another word. The built-in English–Chinese glossary shows one pronunciation when available, preferring General American. It uses exact matches and does not change your cards or study progress. Dictionary data loads from two local files only on first use. Use a modern browser with gzip decompression support. See [sources and licenses](docs/dictionary.txt) for the separate terms covering this data.
+
 Vocabulary practice keeps words in lesson order. Use the arrows to move without submitting. Both save buttons advance to the next word when available. The last word stays open for review.
 
 In **Feedback**, use **Withdraw and edit** or **Continue editing** to return an answer to the editor. The previous version stays under **Removed** and in History. Choose **Restore to saved** to recover it. A different unfinished draft blocks the edit until you finish that draft. Withdrawing cannot recall a file already shared.

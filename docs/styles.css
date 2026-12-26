@@ -287,3 +287,12 @@ input,select,textarea,.locale select{background-color:var(--control)}
 #sidebar nav button{gap:10px;padding-inline:10px}
 #sidebar .icon{flex-shrink:0}
 @media(max-width:560px){#toolbar strong{font-size:.92rem}.filters label{min-width:min(175px,100%)}}
+
+.jump-days{display:flex;gap:6px;overflow-x:auto;position:sticky;top:6px;z-index:1;padding:5px;margin:12px 0;border-radius:16px;border:1px solid var(--line);background:var(--panel);box-shadow:var(--depth);backdrop-filter:blur(18px)}
+.jump-days button{white-space:nowrap;flex:none}
+.jump-days button[aria-pressed=true]{background:linear-gradient(115deg,#2258a8,#6740b5);color:white}
+.word-unit{scroll-margin-top:88px}
+.lookup{display:flex;gap:10px;margin:12px 0}
+.lookup input{min-width:0;flex:1}
+#definitions{overflow-wrap:anywhere}
+#definitions a{color:var(--accent);display:inline-block;margin-top:14px}

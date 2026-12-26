@@ -301,14 +301,74 @@ function reference(k){
     ${btn('editNote',t('editNote'),'link',state.knowledge.indexOf(k))}
     ${k.links.map(id=>btn('task',find(id).title,'link',id,'arrow')).join('')}</article>`;
 }
+// These optional static dictionaries are shared by all word cards in this tab.
+let dictionary;
+async function loadWordData(name) {
+  const prop=name+'Data';
+  if(!window[prop])await new Promise((resolve,reject)=>{
+    const el=document.createElement('script');
+    el.src=name+'.js';
+    el.onload=resolve;
+    el.onerror=reject;
+    document.head.append(el);
+  });
+  const bytes=Uint8Array.from(atob(window[prop]),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const data=await new Response(stream).json();
+  delete window[prop];
+  return data;
+}
+function dictionaries(){
+  if(!dictionary)dictionary=Promise.all(['glosses','sounds'].map(loadWordData)).catch(err=>{
+    dictionary=null;
+    throw err;
+  });
+  return dictionary;
+}
+const wordKey=s=>s.trim().toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ');
+function definition(term,[glosses,sounds]){
+  const k=wordKey(term);
+  const [meaning,legacy]=Object.hasOwn(glosses,k)?glosses[k]:[];
+  const [ipa,us,variants]=Object.hasOwn(sounds,k)?sounds[k]:[];
+  const pronunciation=ipa||legacy&&'/'+legacy.split(/[;,]/)[0]+'/';
+  const local=tasks.filter(x=>x.type==='vocab'&&wordKey(x.title)===k);
+  return `<h3 lang="en">${h(term)}</h3>
+    ${pronunciation?`<p lang="en">${h(pronunciation)} <small>${ipa?(us?'Wiktionary · US':'Wiktionary'):'ECDICT'}</small></p>`:''}
+    ${variants?`<small>${t('variants')}</small>`:''}
+    ${meaning?`<p><small>ECDICT · ${t('chinese')}</small></p><p lang="zh-CN">${h(meaning)}</p>`:`<p>${t('noEntry')}</p>`}
+    ${local.map(x=>`<section class="reference"><b>${dayName(x.day)} · ${h(state.custom[x.day-1].title)}</b>
+    <p>${h(x.meaning)}</p>${x.models.filter(Boolean).map(m=>`<p>${h(m)}</p>`).join('')}</section>`).join('')}
+    <a href="dictionary.txt" target="_blank" rel="noopener">${t('dataCredit')}</a>`;
+}
+function lookup(id){
+  const word=id?find(id)?.title:'';
+  modal.innerHTML=`<div class="row"><h2 id="modal-title">${t('dictionary')}</h2>${small('cancel','close',t('close'))}</div>
+    <form id="lookup" class="lookup"><input id="queryWord" aria-label="${t('queryWord')}" placeholder="${t('queryWord')}" maxlength="250" required value="${h(word)}">
+    <button class="primary">${t('lookUp')}</button></form>
+    <div id="editorError" role="alert"></div><div id="definitions" aria-live="polite"></div>`;
+  modal.showModal();animateIn(modal);
+  if(word)searchDictionary();
+  else $('queryWord').focus();
+}
+async function searchDictionary(){
+  const term=$('queryWord').value.trim(),result=$('definitions');
+  if(!term)return;
+  result.textContent=t('lookingUp');
+  try{
+    const data=await dictionaries();
+    if(result.isConnected&&$('queryWord')?.value.trim()===term)result.innerHTML=definition(term,data);
+  }catch{result.textContent=t('dictError');}
+}
 function wordList(rows){
-  return state.custom.map((c,i)=>{
+  const days=[...new Set(rows.map(x=>x.day))].sort((a,b)=>a-b);
+  const jumps=days.length>1?`<div class="jump-days" role="group" aria-label="${t('jumpDay')}">${days.map(n=>btn('jumpDay',dayName(n),'',n)).join('')}</div>`:'';
+  return jumps+state.custom.map((c,i)=>{
     const words=rows.filter(x=>x.day===i+1);
     if(!words.length)return '';
-    return `<section class="unit"><h2>${dayName(i+1)} · ${h(c.title)} <small>${words.length}</small></h2>
+    return `<section class="unit word-unit" tabindex="-1" id="words-${i+1}"><h2>${dayName(i+1)} · ${h(c.title)} <small>${words.length}</small></h2>
       <div class="tiles">${words.map(x=>`<article class="reference"><div class="row"><h3>${h(x.title)}</h3>${tag(mark(x))}</div>
       <small>${h(x.ipa)}</small><p>${h(x.meaning)}</p>${x.models.filter(Boolean).map(ex=>`<p>${h(ex)}</p>`).join('')}
-      ${btn('task',t('practice'),'link',x.id,'arrow')}</article>`).join('')}</div></section>`;
+      <div class="actions">${btn('lookup',t('lookUp'),'link',x.id,'vocab')}${btn('task',t('practice'),'link',x.id,'arrow')}</div></article>`).join('')}</div></section>`;
   }).join('');
 }
 function wordRun(x){
@@ -428,7 +488,7 @@ function results() {
     const words=tasks.filter(x=>x.type==='vocab'&&inScope(x)&&matches(searchText(x)));
     $('results').innerHTML=(groups(notes,reference)+wordList(words))||empty();return;
   } else if(page==='vocab'){
-    $('results').innerHTML=wordList(tasks.filter(x=>x.type==='vocab'&&inScope(x)&&matches(searchText(x))))||empty();return;
+    $('results').innerHTML=btn('lookup',t('dictionary'),'','','vocab')+(wordList(tasks.filter(x=>x.type==='vocab'&&inScope(x)&&matches(searchText(x))))||empty());return;
   } else if(page==='mistakes'){
     const counts=new Map();
     for(const a of state.attempts){
@@ -582,6 +642,15 @@ function play() {
 }
 function dispatch(action,v,b) {
   switch(action) {
+    case 'lookup':lookup(v);break;
+    case 'jumpDay':{
+      const target=$('words-'+v);
+      if(!target)break;
+      b.parentElement.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'start',behavior:paused||reducedMotion?.matches?'instant':'smooth'});
+      break;
+    }
     case 'menu':setDrawer(true);break;
     case 'dismiss':setDrawer(false,true);break;
     case 'ambient':
@@ -716,7 +785,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{
   e.preventDefault();
   try {
-    if(e.target.id==='editor') saveEdit(e.target);
+    if(e.target.id==='lookup') searchDictionary();
+    else if(e.target.id==='editor') saveEdit(e.target);
     else if(e.target.id==='answers') {
       const answers=new FormData(e.target).getAll('answer');
       const pending=e.submitter?.name==='pending';

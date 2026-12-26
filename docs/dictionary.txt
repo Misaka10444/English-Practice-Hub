@@ -1,0 +1,40 @@
+Dictionary data credits
+
+The data in glosses.js and sounds.js retain their own licenses. The application license does not override these permissions.
+
+sounds.js
+English IPA transcriptions by Wiktionary contributors, extracted via Kaikki.org and Wiktextract by Tatu Ylönen.
+https://kaikki.org/dictionary/English/
+https://en.wiktionary.org/wiki/Special:Search
+For the authors of an entry, visit https://en.wiktionary.org/wiki/WORD (replace WORD with the headword) and select View history.
+This selection is filtered and compressed, with one preferred pronunciation, a US indicator and a variant flag per entry. The selection prioritizes General American and US labels, not measured frequency. Coverage is partial.
+This adaptation is shared under Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+No endorsement is implied.
+
+glosses.js
+Selected translations and fallback phonetics from ECDICT.
+https://github.com/skywind3000/ECDICT
+Some entries use older phonetic conventions.
+
+MIT License
+
+Copyright (c) 2025 Linwei
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

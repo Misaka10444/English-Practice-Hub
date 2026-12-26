@@ -250,3 +250,31 @@ test('error tags count once per answer and escape markup',()=>{
   run('state='+JSON.stringify(s)+';go("mistakes")');
   assert.match(nodes.results.innerHTML,/&lt;usage&gt; · 1/);
 });
+
+test('vocabulary navigation follows the filtered lessons and lookup leaves the journal intact',()=>{
+  const {run,context}=view();
+  const [s]=fixture();
+  s.custom.push(structuredClone(s.custom[0]));
+  context.demo=s;
+  run("state=demo;render()");
+  const before=run("JSON.stringify(state)");
+  const html=run("wordList(tasks.filter(x=>x.type==='vocab'))");
+  assert.match(html,/data-act="jumpDay"/);
+  assert.match(html,/id="words-2"/);
+  assert.match(html,/data-act="lookup"/);
+  assert.doesNotMatch(run("wordList(tasks.filter(x=>x.type==='vocab'&&x.day===2))"),/jumpDay/);
+  assert.match(run("definition('vocab',[{},{}])"),/&lt;title&gt;/);
+  assert.doesNotMatch(run("definition('<img>',[{},{}])"),/<img>/);
+  assert.equal(before,run("JSON.stringify(state)"));
+});
+test('bundled dictionary scripts decode without network access',()=>{
+  const window={};
+  for(const name of ['glosses','sounds']){
+    vm.runInNewContext(read(name+'.js'),{window});
+    const raw=Buffer.from(window[name+'Data'],'base64');
+    const entries=JSON.parse(require('node:zlib').gunzipSync(raw));
+    assert.ok(Object.keys(entries).length>10000);
+    if(name==='glosses')assert.ok(entries.achieve[0]);
+    else assert.equal(entries.achieve[1],true);
+  }
+});

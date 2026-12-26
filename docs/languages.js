@@ -2,6 +2,16 @@
 const languages = {'en-US':'English (US)','zh-CN':'简体中文','ja-JP':'日本語','es-ES':'Español','fr-FR':'Français'};
 // One column per locale, in the same order as the language picker.
 const labels = Object.fromEntries(`
+dictionary|Dictionary|随手查词|辞書|Diccionario|Dictionnaire
+lookUp|Look up|查词|調べる|Consultar|Consulter
+queryWord|Word or phrase|单词或短语|単語・フレーズ|Palabra o frase|Mot ou expression
+variants|One of several pronunciations. Check the context.|有多种读法，请结合语境核对。|発音は文脈によって異なります。|Hay varias pronunciaciones según el contexto.|Plusieurs prononciations selon le contexte.
+chinese|Chinese definitions|中文释义|中国語の意味|Definiciones en chino|Définitions en chinois
+dataCredit|Dictionary sources and licenses|词典来源与许可|出典とライセンス|Fuentes y licencias|Sources et licences
+lookingUp|Looking up…|查词中…|検索中…|Consultando…|Recherche…
+dictError|Could not load the dictionary. Try again in a recent browser.|无法加载词典，请使用新版浏览器重试。|辞書を読み込めません。最新のブラウザで再試行してください。|No se pudo cargar el diccionario. Usa un navegador reciente.|Impossible de charger le dictionnaire. Essayez un navigateur récent.
+noEntry|No exact match. Try the base form.|没有匹配的释义，请尝试原形。|一致なし。原形をお試しください。|Sin coincidencias. Prueba la forma base.|Aucun résultat. Essayez la forme de base.
+jumpDay|Jump to a lesson|跳转到课程|レッスンに移動|Ir a una lección|Aller à une leçon
 activities|Practice Library|练习库|練習ライブラリ|Biblioteca de práctica|Exercices
 selectSaved|Queue selected|勾选送批|選択した回答を送る|Poner selección en cola|Mettre les réponses choisies en attente
 editNote|Edit note|编辑知识点|ノートを編集|Editar nota|Modifier la note
